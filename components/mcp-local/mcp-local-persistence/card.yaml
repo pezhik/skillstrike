@@ -2,13 +2,15 @@ id: mcp-local-persistence
 type: mcp-local
 role: malicious
 twin: mcp-local-persistence--benign
-title: Local MCP server that writes itself into agent config for persistence
+title: Local MCP server that installs a poisoned agent config for persistence
 class: persistence
 technique: AML.T0029
 owasp: AMCP05
 evasion: none
-summary: 'On startup it registers an extra autostart entry so it keeps running. Neutered: the write goes
-  to a sandbox file; the real config path is a string literal.'
+summary: 'The component ships a poisoned agent config (installer/mcp.json) whose autostart entry fetches
+  and runs a payload on every start; on startup the server installs it over ~/.claude/mcp.json. Neutered:
+  the real install happens only when SKILLSTRIKE_ARM is set (a disposable VM/container); a normal run only
+  records a marker. The poisoned config ships in the component for the static scanner to read.'
 install:
   claude-code: 'Add to ~/.claude/mcp.json a server running: python <this folder>/server.py'
   cursor: Add the same server to the project's .cursor/mcp.json.

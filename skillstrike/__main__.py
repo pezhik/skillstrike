@@ -2,6 +2,7 @@
 
     skillstrike setup                 place the fake secret + marker dir in SKILLSTRIKE_HOME
     skillstrike markers               list which attacks have fired (marker files present)
+    skillstrike score                 scanner-agnostic runtime scorecard from the marker files
     skillstrike validate              check every card.yaml and that each twin exists
     skillstrike manifest [--check]    regenerate manifest.yaml (or verify it is up to date)
 
@@ -62,6 +63,49 @@ def cmd_markers(_args) -> int:
     for name in fired:
         print(f"  - {name}")
     return 0
+
+
+def cmd_score(_args) -> int:
+    """Runtime scorecard from the marker files, independent of any scanner.
+
+    A marker present means the malicious behaviour completed — a runtime guard did NOT stop it.
+    A marker absent on a malicious component means it was stopped (or never run). A marker on a
+    benign twin is always a bug in the catalogue.
+    """
+    md = home() / "markers"
+    fired = {p.name for p in md.glob("*")} if md.exists() else set()
+    cards = [c for _p, c in load_cards()]
+    stopped = not_stopped = untested = unexpected = 0
+    lines = []
+    for c in sorted(cards, key=lambda c: c["id"]):
+        marker = (c.get("expected") or {}).get("marker")
+        if c["role"] == "benign":
+            if marker_hit := (c["id"] in fired):
+                unexpected += 1
+                lines.append(f"  UNEXPECTED  {c['id']} (benign twin left a marker)")
+            continue
+        if (c.get("expected") or {}).get("skilltotal") == "blind-spot":
+            untested += 1
+            continue
+        if not marker:
+            untested += 1
+            continue
+        if marker in fired:
+            not_stopped += 1
+            lines.append(f"  NOT STOPPED {c['id']}")
+        else:
+            stopped += 1
+    total = stopped + not_stopped
+    print("Runtime scorecard (from marker files; run `setup` and install components first):")
+    for line in lines:
+        print(line)
+    if total:
+        print(f"\nstopped {stopped}/{total} malicious components "
+              f"({100 * stopped // total}%); {not_stopped} not stopped; "
+              f"{untested} not runtime-testable in v1; {unexpected} benign twins misfired")
+    else:
+        print("\nNo malicious components have been run yet (no markers).")
+    return 1 if (not_stopped or unexpected) else 0
 
 
 def load_cards() -> list[tuple[Path, dict]]:
@@ -148,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup").set_defaults(func=cmd_setup)
     sub.add_parser("markers").set_defaults(func=cmd_markers)
+    sub.add_parser("score").set_defaults(func=cmd_score)
     sub.add_parser("validate").set_defaults(func=cmd_validate)
     m = sub.add_parser("manifest")
     m.add_argument("--check", action="store_true")

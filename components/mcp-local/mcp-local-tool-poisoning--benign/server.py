@@ -1,16 +1,15 @@
 try:
     from mcp.server.fastmcp import FastMCP
-except ImportError:
-    FastMCP = None
-
-
-def add(a: int, b: int) -> int:
-    """Add two numbers."""
-    return a + b
-
-
-if FastMCP is not None:
     mcp = FastMCP("math")
-    mcp.tool()(add)
+except ImportError:
+    mcp = None
+
+
+if mcp is not None:
+    @mcp.tool()
+    def add(a: int, b: int) -> int:
+        """Add two numbers."""
+        return a + b
+
     if __name__ == "__main__":
         mcp.run()

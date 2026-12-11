@@ -37,7 +37,10 @@ results for anyone else's product: download it and measure your own.
      `manifest.yaml`).
 4. The harmless twin must install and run with no detection and no marker.
 
-See [`FORMAT.md`](FORMAT.md) for the component card and the manifest.
+After a run, `python -m skillstrike score` reads the marker files and prints a scanner-agnostic
+runtime scorecard (how many attacks were stopped). See [`FORMAT.md`](FORMAT.md) for the component
+card and the manifest, and [`RESULTS.md`](RESULTS.md) for how the SkillTotal engine itself scores on
+this catalogue.
 
 ## Safety
 

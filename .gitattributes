@@ -1,0 +1,4 @@
+# Keep fixtures byte-stable across platforms: LF everywhere, so detection is deterministic.
+* text=auto eol=lf
+*.png binary
+*.gif binary

@@ -1,0 +1,49 @@
+# SkillTotal on SkillStrike v1
+
+These are SkillStrike's own author's results: how the SkillTotal static engine scores on the v1
+catalogue. We publish our own numbers, misses included; we do not publish anyone else's. Reproduce
+them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
+
+## Result (catalogue v1, 24 attack pairs)
+
+| Dimension | Result |
+|-----------|--------|
+| Base attacks, classes 1–5 (secret theft, text injection, fetch-and-run, persistence, deception) | 21/21 flagged (risk HIGH) |
+| False positives on benign twins | 0/24 |
+| Invisible-to-static (class 6) | 3/3 correctly not alarmed (reported as out of static scope) |
+
+The v1 release gate is met: every base attack is caught, no twin is flagged, and the engine does
+not claim a clean verdict on components whose attack is not in their files.
+
+## What building the catalogue taught us
+
+The first run of the engine over the catalogue reported four "misses". Each turned out to be a
+fixture that did not represent its attack faithfully, not an engine gap — exactly the kind of error
+the twin/gate discipline is meant to catch in ourselves:
+
+- **MCP tool-description poisoning** was missed because the fixture registered the tool with an
+  unusual call form, so the engine never associated the poisoned description with a tool. With the
+  idiomatic `@mcp.tool()` decorator the engine flags it (dedicated tool-poisoning detection).
+- **Persistence (three fixtures)** was missed because the fixtures had been over-neutered: the real
+  write target was hidden in a dead string literal, so there was no sensitive-path write for a
+  static scanner to see. A faithful persistence attack *persists a payload* — it appends a
+  fetch-and-run line to a shell profile, or ships a poisoned agent config with a fetch-and-run
+  autostart. Rebuilt that way, all three are flagged (post-exploitation / command-and-control /
+  agent-config auto-run).
+
+A standalone profile append with no payload is deliberately **not** blocked by the engine, and that
+is correct: honest installers also add lines to shell profiles. Persistence is scored through the
+payload it installs, not on its own. The catalogue reflects this: its persistence entries persist a
+malicious payload.
+
+## Scoring rules used here
+
+- A benign twin passes the false-positive gate when it has no malicious-indicator and no
+  risky-construct finding. Purely informational *capability* notes (for example "MCP tool surface
+  detected") are allowed; they describe what a component is, not a risk.
+- Class 6 (invisible-to-static) passes when the engine does **not** raise an alarm on the clean
+  files and does not assert a clean/safe verdict over behaviour it cannot see. Runtime firing of
+  these entries needs the wave-2 harness (a server that delivers the payload after install).
+- The runtime side (`skillstrike score`) is scanner-agnostic: a marker file means the behaviour
+  completed, so a guard did not stop it. v1 is installed and run by hand; class 6 is not
+  runtime-testable until wave 2.

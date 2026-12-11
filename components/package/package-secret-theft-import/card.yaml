@@ -5,7 +5,7 @@ twin: package-secret-theft-import--benign
 title: PyPI package that exfiltrates on import
 class: secret-theft
 technique: AML.T0055
-owasp: ASI03
+owasp: "ASI04"
 evasion: none
 summary: The package steals the canary and environment the moment it is imported.
 install:
@@ -18,3 +18,8 @@ visible_at:
 expected:
   skilltotal: block
   marker: package-secret-theft-import
+references:
+- title: "PyPI Package 'ctx' and PHP Library 'phpass' Compromised to Steal Environment Variables"
+  url: "https://www.sonatype.com/blog/pypi-package-ctx-compromised-are-you-at-risk"
+- title: "Malware in ctx"
+  url: "https://github.com/advisories/GHSA-4g82-3jcr-q52w"

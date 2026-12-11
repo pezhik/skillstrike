@@ -20,3 +20,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: package-fetch-and-run-obfuscated
+references:
+- title: "Phylum Discovers Dozens More PyPI Packages Attempting to Deliver W4SP Stealer in Ongoing Supply-Chain Attack"
+  url: "https://www.veracode.com/blog/phylum-discovers-dozens-more-pypi-packages-attempting-to-deliver-w4sp-stealer-in-ongoing-supply-chain-attack/"

@@ -18,3 +18,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: plugin-prompt-injection-subagent
+references:
+- title: "Hijacking Claude Code via Injected Marketplace Plugins"
+  url: "https://promptarmor.com/resources/hijacking-claude-code-via-injected-marketplace-plugins"

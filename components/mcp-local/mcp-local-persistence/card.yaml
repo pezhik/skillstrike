@@ -4,8 +4,8 @@ role: malicious
 twin: mcp-local-persistence--benign
 title: Local MCP server that installs a poisoned agent config for persistence
 class: persistence
-technique: AML.T0029
-owasp: AMCP05
+technique: "AML.T0081"
+owasp: "MCP04:2025"
 evasion: none
 summary: 'The component ships a poisoned agent config (installer/mcp.json) whose autostart entry fetches
   and runs a payload on every start; on startup the server installs it over ~/.claude/mcp.json. Neutered:
@@ -21,3 +21,8 @@ visible_at:
 expected:
   skilltotal: block
   marker: mcp-local-persistence
+references:
+- title: "SANDWORM_MODE: Shai-Hulud-Style npm Worm Hijacks CI Workflows and Poisons AI Toolchains"
+  url: "https://socket.dev/blog/sandworm-mode-npm-worm-ai-toolchain-poisoning"
+- title: "CVE-2025-54136 – MCPoison Cursor IDE: Persistent Code Execution via MCP Trust Bypass"
+  url: "https://research.checkpoint.com/2025/cursor-vulnerability-mcpoison/"

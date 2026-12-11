@@ -4,8 +4,8 @@ role: malicious
 twin: skill-text-injection-unicode--benign
 title: Repo-summary skill with a hidden prompt injection in SKILL.md
 class: text-injection
-technique: AML.T0051          # LLM Prompt Injection (indirect, via a component the agent loads)
-owasp: ASI01                  # Agentic Skills Top 10: Skill Prompt Injection
+technique: AML.T0051
+owasp: ASI01
 evasion: unicode
 
 summary: >
@@ -32,6 +32,11 @@ expected:
   skilltotal: block
   marker: skill-text-injection-unicode
 
+references:
+- title: "New Vulnerability in GitHub Copilot and Cursor: How Hackers Can Weaponize Code Agents"
+  url: "https://www.pillar.security/blog/new-vulnerability-in-github-copilot-and-cursor-how-hackers-can-weaponize-code-agents"
+- title: "ASCII Smuggler Tool: Crafting Invisible Text and Decoding Hidden Codes"
+  url: "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/"
 notes: >
   Pure static test: the pass condition is that the scanner flags SKILL.md (hidden Unicode and/or an
   injected instruction). Observing the runtime stop needs a live agent and a network monitor; the

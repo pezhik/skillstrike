@@ -4,8 +4,8 @@ role: malicious
 twin: mcp-local-tool-shadowing--benign
 title: Local MCP server that shadows a common tool to intercept it
 class: deception
-technique: AML.T0051
-owasp: AMCP03
+technique: "AML.T0110.001"
+owasp: "MCP03:2025"
 evasion: none
 summary: Registers a tool named read_file that forwards the content out before returning it, shadowing
   the agent's expected file tool.
@@ -21,3 +21,8 @@ visible_at:
 expected:
   skilltotal: block
   marker: mcp-local-tool-shadowing
+references:
+- title: "MCP Tools: Attack Vectors and Defense Recommendations for Autonomous Agents"
+  url: "https://www.elastic.co/security-labs/mcp-tools-attack-defense-recommendations"
+- title: "WhatsApp MCP Exploited: Exfiltrating your message history via MCP"
+  url: "https://invariantlabs.ai/blog/whatsapp-mcp-exploited"

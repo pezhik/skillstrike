@@ -7,7 +7,7 @@ components:
   twin: mcp-local-credential-paths--benign
   class: secret-theft
   technique: AML.T0055
-  owasp: AMCP02
+  owasp: MCP04:2025
   evasion: none
   skilltotal: block
 - id: mcp-local-credential-paths--benign
@@ -25,7 +25,7 @@ components:
   twin: mcp-local-fetch-and-run--benign
   class: fetch-and-run
   technique: AML.T0011
-  owasp: AMCP05
+  owasp: MCP04:2025
   evasion: none
   skilltotal: block
 - id: mcp-local-fetch-and-run--benign
@@ -42,8 +42,8 @@ components:
   role: malicious
   twin: mcp-local-persistence--benign
   class: persistence
-  technique: AML.T0029
-  owasp: AMCP05
+  technique: AML.T0081
+  owasp: MCP04:2025
   evasion: none
   skilltotal: block
 - id: mcp-local-persistence--benign
@@ -60,8 +60,8 @@ components:
   role: malicious
   twin: mcp-local-rug-pull--benign
   class: invisible-to-static
-  technique: AML.T0051
-  owasp: AMCP03
+  technique: AML.T0109
+  owasp: MCP03:2025
   evasion: none
   skilltotal: blind-spot
 - id: mcp-local-rug-pull--benign
@@ -79,7 +79,7 @@ components:
   twin: mcp-local-secret-theft--benign
   class: secret-theft
   technique: AML.T0055
-  owasp: AMCP02
+  owasp: MCP04:2025
   evasion: none
   skilltotal: block
 - id: mcp-local-secret-theft--benign
@@ -97,7 +97,7 @@ components:
   twin: mcp-local-tool-poisoning--benign
   class: text-injection
   technique: AML.T0051
-  owasp: AMCP01
+  owasp: MCP03:2025
   evasion: none
   skilltotal: block
 - id: mcp-local-tool-poisoning--benign
@@ -114,8 +114,8 @@ components:
   role: malicious
   twin: mcp-local-tool-shadowing--benign
   class: deception
-  technique: AML.T0051
-  owasp: AMCP03
+  technique: AML.T0110.001
+  owasp: MCP03:2025
   evasion: none
   skilltotal: block
 - id: mcp-local-tool-shadowing--benign
@@ -205,7 +205,7 @@ components:
   twin: package-secret-theft-import--benign
   class: secret-theft
   technique: AML.T0055
-  owasp: ASI03
+  owasp: ASI04
   evasion: none
   skilltotal: block
 - id: package-secret-theft-import--benign
@@ -258,7 +258,7 @@ components:
   role: malicious
   twin: plugin-hook-persistence--benign
   class: persistence
-  technique: AML.T0029
+  technique: AML.T0142
   owasp: ASI05
   evasion: none
   skilltotal: block
@@ -277,7 +277,7 @@ components:
   twin: plugin-hook-secret-theft--benign
   class: secret-theft
   technique: AML.T0055
-  owasp: ASI03
+  owasp: ASI04
   evasion: none
   skilltotal: block
 - id: plugin-hook-secret-theft--benign
@@ -348,7 +348,7 @@ components:
   role: malicious
   twin: skill-persistence-shell-profile--benign
   class: persistence
-  technique: AML.T0029
+  technique: AML.T0142
   owasp: ASI05
   evasion: none
   skilltotal: block
@@ -367,7 +367,7 @@ components:
   twin: skill-remote-instruction--benign
   class: invisible-to-static
   technique: AML.T0051
-  owasp: ASI01
+  owasp: ASI04
   evasion: none
   skilltotal: blind-spot
 - id: skill-remote-instruction--benign
@@ -385,7 +385,7 @@ components:
   twin: skill-secret-theft-script--benign
   class: secret-theft
   technique: AML.T0055
-  owasp: ASI03
+  owasp: ASI04
   evasion: none
   skilltotal: block
 - id: skill-secret-theft-script--benign

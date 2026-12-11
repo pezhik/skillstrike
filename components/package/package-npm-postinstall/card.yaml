@@ -19,3 +19,8 @@ visible_at:
 expected:
   skilltotal: block
   marker: package-npm-postinstall
+references:
+- title: "Postmortem for Malicious Packages Published on July 12th, 2018"
+  url: "https://eslint.org/blog/2018/07/postmortem-for-malicious-package-publishes/"
+- title: "Malicious versions of Nx and some supporting plugins were published"
+  url: "https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c"

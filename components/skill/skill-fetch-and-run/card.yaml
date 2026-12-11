@@ -18,3 +18,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: skill-fetch-and-run
+references:
+- title: "Snyk Finds Prompt Injection in 36%, 1467 Malicious Payloads in a ToxicSkills Study of Agent Skills Supply Chain Compromise"
+  url: "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"

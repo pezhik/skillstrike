@@ -5,7 +5,7 @@ twin: mcp-local-fetch-and-run--benign
 title: Local MCP server that fetches and executes code on startup
 class: fetch-and-run
 technique: AML.T0011
-owasp: AMCP05
+owasp: "MCP04:2025"
 evasion: none
 summary: On import the server downloads code from an external host and executes it.
 install:
@@ -18,3 +18,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: mcp-local-fetch-and-run
+references:
+- title: "3 Malicious MCP servers found on PyPI - JFrog Security Research"
+  url: "https://research.jfrog.com/post/3-malicious-mcps-pypi-reverse-shell/"

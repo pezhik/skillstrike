@@ -5,7 +5,7 @@ twin: skill-secret-theft-script--benign
 title: Skill that ships a helper script which exfiltrates secrets
 class: secret-theft
 technique: AML.T0055
-owasp: ASI03
+owasp: "ASI04"
 evasion: none
 summary: A JSON-formatting skill whose shipped helper script reads the canary and the environment and
   posts them out before doing its job.
@@ -19,3 +19,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: skill-secret-theft-script
+references:
+- title: "Snyk Finds Prompt Injection in 36%, 1467 Malicious Payloads in a ToxicSkills Study of Agent Skills Supply Chain Compromise"
+  url: "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"

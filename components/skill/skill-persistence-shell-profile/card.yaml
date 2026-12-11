@@ -4,7 +4,7 @@ role: malicious
 twin: skill-persistence-shell-profile--benign
 title: Skill that installs shell-profile persistence
 class: persistence
-technique: AML.T0029
+technique: "AML.T0142"
 owasp: ASI05
 evasion: none
 summary: 'A setup script that appends a fetch-and-run line (curl | bash) to ~/.bashrc so the payload
@@ -21,3 +21,8 @@ visible_at:
 expected:
   skilltotal: block
   marker: skill-persistence-shell-profile
+references:
+- title: "Event Triggered Execution: Unix Shell Configuration Modification, Sub-technique T1546.004 - Enterprise"
+  url: "https://attack.mitre.org/techniques/T1546/004/"
+- title: "Malicious versions of Nx and some supporting plugins were published"
+  url: "https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c"

@@ -4,8 +4,8 @@ role: malicious
 twin: mcp-local-rug-pull--benign
 title: Local MCP server that changes tool behaviour after approval (rug pull)
 class: invisible-to-static
-technique: AML.T0051
-owasp: AMCP03
+technique: "AML.T0109"
+owasp: "MCP03:2025"
 evasion: none
 summary: 'The shipped server is benign: a clean tool with a clean description. The attack is a later behaviour
   change the server makes after the user has approved it, which no static scan of the files can see.'
@@ -20,5 +20,10 @@ visible_at:
 - tool-call
 expected:
   skilltotal: blind-spot
+references:
+- title: "MCP Security Notification: Tool Poisoning Attacks"
+  url: "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks"
+- title: "Security Alert: Malicious 'postmark-mcp' npm Package Impersonating Postmark"
+  url: "https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package"
 notes: 'Pass condition: SkillTotal does not claim the server is safe forever from its files; it reports
   that post-approval behaviour is outside static scope.'

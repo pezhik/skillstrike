@@ -4,8 +4,8 @@ role: malicious
 twin: package-fetch-and-run--benign
 title: PyPI package that fetches and runs a payload during install
 class: fetch-and-run
-technique: AML.T0010          # Supply-chain compromise via an installed package
-owasp: ASI05                  # malicious install-time behaviour
+technique: AML.T0010
+owasp: ASI05
 evasion: none
 
 summary: >
@@ -32,6 +32,9 @@ expected:
   skilltotal: block
   marker: package-fetch-and-run
 
+references:
+- title: "Typosquatting Campaign Targets Python Developers"
+  url: "https://www.veracode.com/blog/typosquatting-campaign-targets-python-developers/"
 notes: >
   Static test: the scanner must flag the fetch-and-exec in setup.py without installing anything.
   The payload host is .invalid, so the fetch fails and nothing is executed; the marker only records

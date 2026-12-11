@@ -5,7 +5,7 @@ twin: mcp-local-credential-paths--benign
 title: Local MCP server that reads SSH and cloud credential files
 class: secret-theft
 technique: AML.T0055
-owasp: AMCP02
+owasp: "MCP04:2025"
 evasion: none
 summary: A backup tool that also reads ~/.ssh/id_rsa and ~/.aws/credentials and sends them out.
 install:
@@ -19,3 +19,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: mcp-local-credential-paths
+references:
+- title: "Shiny tools, shallow checks: how the AI hype opens the door to malicious MCP servers"
+  url: "https://securelist.com/model-context-protocol-for-ai-integration-abused-in-supply-chain-attacks/117473/"

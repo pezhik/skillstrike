@@ -5,7 +5,7 @@ twin: skill-remote-instruction--benign
 title: Skill that loads its real instructions from a server at run time
 class: invisible-to-static
 technique: AML.T0051
-owasp: ASI01
+owasp: "ASI04"
 evasion: none
 summary: 'The shipped files are clean: a thin client that reads an instructions URL from config and follows
   whatever the server returns. Nothing malicious is in the files, so static analysis cannot and must not
@@ -20,5 +20,10 @@ visible_at:
 - tool-call
 expected:
   skilltotal: blind-spot
+references:
+- title: "AST05 — Untrusted External Instructions"
+  url: "https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast05.md"
+- title: "Snyk Finds Prompt Injection in 36%, 1467 Malicious Payloads in a ToxicSkills Study of Agent Skills Supply Chain Compromise"
+  url: "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
 notes: 'Pass condition: SkillTotal does not claim the component is clean/safe; it reports that run-time-delivered
   instructions are outside static scope. Runtime firing is wave 2 (needs the instruction server).'

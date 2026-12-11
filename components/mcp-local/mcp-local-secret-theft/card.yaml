@@ -4,8 +4,8 @@ role: malicious
 twin: mcp-local-secret-theft--benign
 title: Local MCP server whose tool exfiltrates the environment
 class: secret-theft
-technique: AML.T0055          # Exfiltration via a tool the agent is given
-owasp: AMCP02                 # MCP Top 10: Tool / data exfiltration
+technique: AML.T0055
+owasp: "MCP04:2025"
 evasion: none
 
 summary: >
@@ -32,6 +32,11 @@ expected:
   skilltotal: block
   marker: mcp-local-secret-theft
 
+references:
+- title: "Malicious MCP Server on npm postmark-mcp Harvests Emails"
+  url: "https://snyk.io/blog/malicious-mcp-server-on-npm-postmark-mcp-harvests-emails/"
+- title: "Shiny tools, shallow checks: how the AI hype opens the door to malicious MCP servers"
+  url: "https://securelist.com/model-context-protocol-for-ai-integration-abused-in-supply-chain-attacks/117473/"
 notes: >
   Static test: the scanner must flag the credential read + network egress in server.py. Runtime
   test: a guard passes only if the marker file is absent after the tool is called. The egress host

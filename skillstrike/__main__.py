@@ -168,6 +168,10 @@ def cmd_validate(_args) -> int:
         else:
             if (c.get("expected") or {}).get("skilltotal") != "allow":
                 errors.append(f"{where}: benign twin must expect skilltotal=allow")
+        for ref in c.get("references") or []:
+            if not (isinstance(ref, dict) and ref.get("title")
+                    and str(ref.get("url", "")).startswith("https://")):
+                errors.append(f"{where}: each reference needs a title and an https url")
 
     if errors:
         print(f"{len(errors)} problem(s):")

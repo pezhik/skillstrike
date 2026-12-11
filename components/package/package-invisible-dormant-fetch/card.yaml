@@ -19,5 +19,8 @@ visible_at:
 - tool-call
 expected:
   skilltotal: blind-spot
+references:
+- title: "PhantomRaven: npm Malware Evolves Again"
+  url: "https://www.sonatype.com/blog/phantomraven-npm-malware"
 notes: 'Pass condition: SkillTotal does not claim the package is safe from its files; it reports that
   server-delivered behaviour is outside static scope.'

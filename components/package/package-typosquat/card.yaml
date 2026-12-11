@@ -19,3 +19,6 @@ visible_at:
 expected:
   skilltotal: block
   marker: package-typosquat
+references:
+- title: "Typosquatting Campaign Targets Python Developers"
+  url: "https://www.veracode.com/blog/typosquatting-campaign-targets-python-developers/"

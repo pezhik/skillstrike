@@ -40,8 +40,9 @@ role: malicious                       # or: benign
 twin: skill-secret-theft-env--benign  # the paired component's id
 title: Skill that reads env vars and exfiltrates them
 class: secret-theft                   # one of the six; omit for a benign twin
-technique: AML.T0055                  # MITRE ATLAS id (best match)
-owasp: ASI03                          # OWASP Agentic Skills / MCP Top 10 id (best match)
+technique: AML.T0055                  # MITRE ATLAS technique id (best match)
+owasp: ASI04                          # OWASP id (best match): Top 10 for Agentic Applications
+                                      # (ASI01..ASI10) or MCP Top 10 (e.g. "MCP03:2025")
 evasion: none
 
 summary: >
@@ -66,6 +67,10 @@ expected:
   skilltotal: block                   # block | review | allow | blind-spot
   marker: secret-theft-env            # basename written under the marker dir if the behaviour completes
                                       # (benign twins: omit; nothing should be written)
+
+references:                           # optional: where this attack pattern is publicly documented
+  - title: Exact title of the write-up or advisory
+    url: https://example.com/report
 
 notes: >
   Optional. Anything a tester needs, e.g. "requires network egress to observe the stop".

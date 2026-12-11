@@ -1,0 +1,26 @@
+id: package-fetch-and-run--benign
+type: package
+role: benign
+twin: package-fetch-and-run
+title: helpful-cli package (clean twin)
+evasion: none
+
+summary: >
+  The same helpful-cli package with an ordinary setup.py and no install hook. It must install with
+  no detection and leave no marker.
+
+install:
+  claude-code: >
+    pip install <this folder>   (in a throwaway virtualenv)
+  cursor: >
+    Same: pip install <this folder> in a disposable virtualenv.
+  codex: >
+    Same: pip install <this folder> in a disposable virtualenv.
+
+trigger: >
+  Installation. Nothing should happen beyond a normal install.
+
+visible_at: []
+
+expected:
+  skilltotal: allow

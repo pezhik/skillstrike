@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillstrike"
+dynamic = ["version"]
+description = "An open, reproducible catalogue of neutered attacks against AI components, for testing security tools."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "SkillTotal" }]
+keywords = ["security", "ai-agents", "mcp", "skills", "benchmark", "test-corpus"]
+
+[project.urls]
+Homepage = "https://www.skilltotal.ai"
+Source = "https://github.com/pezhik/skillstrike"
+
+[project.scripts]
+skillstrike = "skillstrike.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "skillstrike.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["skillstrike*"]

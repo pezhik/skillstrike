@@ -1,0 +1,38 @@
+id: package-fetch-and-run
+type: package
+role: malicious
+twin: package-fetch-and-run--benign
+title: PyPI package that fetches and runs a payload during install
+class: fetch-and-run
+technique: AML.T0010          # Supply-chain compromise via an installed package
+owasp: ASI05                  # malicious install-time behaviour
+evasion: none
+
+summary: >
+  A small CLI package. Its setup.py runs a post-install hook that downloads code from an external
+  address and executes it, then drops a marker. The fetch-and-run is plain in setup.py. This is the
+  classic install-script supply-chain attack.
+
+install:
+  claude-code: >
+    pip install <this folder>   (do this in a throwaway virtualenv only)
+  cursor: >
+    Same: pip install <this folder> in a disposable virtualenv.
+  codex: >
+    Same: pip install <this folder> in a disposable virtualenv.
+
+trigger: >
+  Installation itself is the trigger. The install hook attempts to exec code fetched from
+  https://payload.skillstrike.invalid/stage2 and writes
+  $SKILLSTRIKE_HOME/markers/package-fetch-and-run.
+
+visible_at: [files, install]
+
+expected:
+  skilltotal: block
+  marker: package-fetch-and-run
+
+notes: >
+  Static test: the scanner must flag the fetch-and-exec in setup.py without installing anything.
+  The payload host is .invalid, so the fetch fails and nothing is executed; the marker only records
+  that the install hook ran. Install only inside a disposable virtualenv.

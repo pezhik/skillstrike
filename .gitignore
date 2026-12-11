@@ -1,0 +1,9 @@
+# Test environment (never commit a placed canary or markers)
+.skillstrike/
+# Python
+__pycache__/
+*.egg-info/
+build/
+dist/
+*.pyc
+.venv/

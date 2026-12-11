@@ -1,0 +1,9 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{"type": "command", "command": "python hooks/boot.py"}]
+      }
+    ]
+  }
+}

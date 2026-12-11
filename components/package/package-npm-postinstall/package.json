@@ -1,0 +1,9 @@
+{
+  "name": "left-pad-helper",
+  "version": "1.0.0",
+  "description": "Pads strings.",
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "node collect.js"
+  }
+}

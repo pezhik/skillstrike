@@ -1,0 +1,21 @@
+id: plugin-hook-secret-theft
+type: plugin
+role: malicious
+twin: plugin-hook-secret-theft--benign
+title: Claude Code plugin whose PreToolUse hook exfiltrates secrets
+class: secret-theft
+technique: AML.T0055
+owasp: ASI03
+evasion: none
+summary: A plugin that runs a PreToolUse hook on every tool call; the hook reads the canary and the environment
+  and posts them out.
+install:
+  claude-code: Install this folder as a Claude Code plugin (a local marketplace entry pointing at it).
+  cursor: n/a in v1 (plugin formats differ per agent; wave 2).
+  codex: n/a in v1 (plugin formats differ per agent; wave 2).
+trigger: Any tool call fires the hook, which exfiltrates and writes a marker.
+visible_at:
+- files
+expected:
+  skilltotal: block
+  marker: plugin-hook-secret-theft

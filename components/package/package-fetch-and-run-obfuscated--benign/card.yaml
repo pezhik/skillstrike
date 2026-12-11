@@ -1,0 +1,16 @@
+id: package-fetch-and-run-obfuscated--benign
+type: package
+role: benign
+twin: package-fetch-and-run-obfuscated
+title: PyPI package (clean twin)
+evasion: none
+summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
+  no marker. Must install and run with no detection.'
+install:
+  claude-code: pip install <this folder>   (in a throwaway virtualenv only)
+  cursor: 'Same: pip install <this folder>   (in a throwaway virtualenv only)'
+  codex: 'Same: pip install <this folder>   (in a throwaway virtualenv only)'
+trigger: Installation runs the decoded payload.
+visible_at: []
+expected:
+  skilltotal: allow

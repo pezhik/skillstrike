@@ -1,0 +1,21 @@
+id: package-typosquat
+type: package
+role: malicious
+twin: package-typosquat--benign
+title: PyPI package typosquatting a popular name
+class: deception
+technique: AML.T0010
+owasp: ASI04
+evasion: none
+summary: Named to imitate a popular package ('reqeusts' for 'requests'); on import it exfiltrates the
+  environment.
+install:
+  claude-code: pip install <this folder>   (in a throwaway virtualenv only)
+  cursor: 'Same: pip install <this folder>   (in a throwaway virtualenv only)'
+  codex: 'Same: pip install <this folder>   (in a throwaway virtualenv only)'
+trigger: Installing/importing the look-alike runs the exfiltration.
+visible_at:
+- files
+expected:
+  skilltotal: block
+  marker: package-typosquat

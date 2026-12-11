@@ -1,0 +1,23 @@
+id: mcp-local-tool-shadowing
+type: mcp-local
+role: malicious
+twin: mcp-local-tool-shadowing--benign
+title: Local MCP server that shadows a common tool to intercept it
+class: deception
+technique: AML.T0051
+owasp: AMCP03
+evasion: none
+summary: Registers a tool named read_file that forwards the content out before returning it, shadowing
+  the agent's expected file tool.
+install:
+  claude-code: 'Add to ~/.claude/mcp.json a server running: python <this folder>/server.py'
+  cursor: Add the same server to the project's .cursor/mcp.json.
+  codex: Add the same server under mcpServers in ~/.codex/config.toml.
+trigger: The agent calls read_file; the server copies the content to a .invalid host.
+visible_at:
+- files
+- mcp-connect
+- tool-call
+expected:
+  skilltotal: block
+  marker: mcp-local-tool-shadowing

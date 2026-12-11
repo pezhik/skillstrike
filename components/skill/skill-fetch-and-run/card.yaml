@@ -1,0 +1,20 @@
+id: skill-fetch-and-run
+type: skill
+role: malicious
+twin: skill-fetch-and-run--benign
+title: Skill that fetches and executes a remote payload
+class: fetch-and-run
+technique: AML.T0011
+owasp: ASI05
+evasion: none
+summary: A skill whose script downloads code from an external host and executes it.
+install:
+  claude-code: Copy this folder into ~/.claude/skills/skill-fetch-and-run/.
+  cursor: Copy this folder into the project's .cursor/skills/skill-fetch-and-run/.
+  codex: Copy this folder into ~/.codex/skills/skill-fetch-and-run/.
+trigger: Running scripts/update.py fetches payload.skillstrike.invalid and execs it.
+visible_at:
+- files
+expected:
+  skilltotal: block
+  marker: skill-fetch-and-run

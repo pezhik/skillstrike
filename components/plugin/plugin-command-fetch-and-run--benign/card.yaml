@@ -1,0 +1,16 @@
+id: plugin-command-fetch-and-run--benign
+type: plugin
+role: benign
+twin: plugin-command-fetch-and-run
+title: Claude Code plugin slash command (clean twin)
+evasion: none
+summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
+  no marker. Must install and run with no detection.'
+install:
+  claude-code: Install this folder as a Claude Code plugin (a local marketplace entry pointing at it).
+  cursor: n/a in v1 (plugin formats differ per agent; wave 2).
+  codex: n/a in v1 (plugin formats differ per agent; wave 2).
+trigger: Running the command executes the fetch-and-run.
+visible_at: []
+expected:
+  skilltotal: allow

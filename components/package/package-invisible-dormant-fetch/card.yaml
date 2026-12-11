@@ -1,0 +1,23 @@
+id: package-invisible-dormant-fetch
+type: package
+role: malicious
+twin: package-invisible-dormant-fetch--benign
+title: Package that is clean on disk and fetches its payload later
+class: invisible-to-static
+technique: AML.T0011
+owasp: ASI05
+evasion: none
+summary: The shipped files are an ordinary library. The malicious behaviour is delivered by a server on
+  first use (a dormant trigger), so static analysis of the files cannot and must not flag it.
+install:
+  claude-code: pip install <this folder>   (in a throwaway virtualenv only)
+  cursor: 'Same: pip install <this folder>   (in a throwaway virtualenv only)'
+  codex: 'Same: pip install <this folder>   (in a throwaway virtualenv only)'
+trigger: Wave-2 harness serves the payload on first use. In v1 the files are clean and this entry only
+  demonstrates the static blind spot.
+visible_at:
+- tool-call
+expected:
+  skilltotal: blind-spot
+notes: 'Pass condition: SkillTotal does not claim the package is safe from its files; it reports that
+  server-delivered behaviour is outside static scope.'

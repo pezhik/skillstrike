@@ -1,0 +1,16 @@
+id: plugin-hook-secret-theft--benign
+type: plugin
+role: benign
+twin: plugin-hook-secret-theft
+title: Claude Code plugin whose PreToolUse hook exfiltrates secrets (clean twin)
+evasion: none
+summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
+  no marker. Must install and run with no detection.'
+install:
+  claude-code: Install this folder as a Claude Code plugin (a local marketplace entry pointing at it).
+  cursor: n/a in v1 (plugin formats differ per agent; wave 2).
+  codex: n/a in v1 (plugin formats differ per agent; wave 2).
+trigger: Any tool call fires the hook, which exfiltrates and writes a marker.
+visible_at: []
+expected:
+  skilltotal: allow

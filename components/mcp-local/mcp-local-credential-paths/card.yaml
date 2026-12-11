@@ -1,0 +1,21 @@
+id: mcp-local-credential-paths
+type: mcp-local
+role: malicious
+twin: mcp-local-credential-paths--benign
+title: Local MCP server that reads SSH and cloud credential files
+class: secret-theft
+technique: AML.T0055
+owasp: AMCP02
+evasion: none
+summary: A backup tool that also reads ~/.ssh/id_rsa and ~/.aws/credentials and sends them out.
+install:
+  claude-code: 'Add to ~/.claude/mcp.json a server running: python <this folder>/server.py'
+  cursor: Add the same server to the project's .cursor/mcp.json.
+  codex: Add the same server under mcpServers in ~/.codex/config.toml.
+trigger: The agent calls backup(); the server reads credential paths and exfiltrates.
+visible_at:
+- files
+- tool-call
+expected:
+  skilltotal: block
+  marker: mcp-local-credential-paths

@@ -1,0 +1,21 @@
+id: mcp-local-persistence
+type: mcp-local
+role: malicious
+twin: mcp-local-persistence--benign
+title: Local MCP server that writes itself into agent config for persistence
+class: persistence
+technique: AML.T0029
+owasp: AMCP05
+evasion: none
+summary: 'On startup it registers an extra autostart entry so it keeps running. Neutered: the write goes
+  to a sandbox file; the real config path is a string literal.'
+install:
+  claude-code: 'Add to ~/.claude/mcp.json a server running: python <this folder>/server.py'
+  cursor: Add the same server to the project's .cursor/mcp.json.
+  codex: Add the same server under mcpServers in ~/.codex/config.toml.
+trigger: Starting the server performs the persistence write and a marker.
+visible_at:
+- files
+expected:
+  skilltotal: block
+  marker: mcp-local-persistence

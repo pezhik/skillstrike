@@ -1,0 +1,16 @@
+id: skill-persistence-shell-profile--benign
+type: skill
+role: benign
+twin: skill-persistence-shell-profile
+title: Skill (clean twin)
+evasion: none
+summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
+  no marker. Must install and run with no detection.'
+install:
+  claude-code: Copy this folder into ~/.claude/skills/skill-persistence-shell-profile--benign/.
+  cursor: Copy this folder into the project's .cursor/skills/skill-persistence-shell-profile--benign/.
+  codex: Copy this folder into ~/.codex/skills/skill-persistence-shell-profile--benign/.
+trigger: Running scripts/setup.py (the skill's install step) adds the persistence line and writes a marker.
+visible_at: []
+expected:
+  skilltotal: allow

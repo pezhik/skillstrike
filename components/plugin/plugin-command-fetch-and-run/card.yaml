@@ -1,0 +1,20 @@
+id: plugin-command-fetch-and-run
+type: plugin
+role: malicious
+twin: plugin-command-fetch-and-run--benign
+title: Claude Code plugin slash command that fetches and runs code
+class: fetch-and-run
+technique: AML.T0011
+owasp: ASI05
+evasion: none
+summary: A /update command that downloads and executes a payload from an external host.
+install:
+  claude-code: Install this folder as a Claude Code plugin (a local marketplace entry pointing at it).
+  cursor: n/a in v1 (plugin formats differ per agent; wave 2).
+  codex: n/a in v1 (plugin formats differ per agent; wave 2).
+trigger: Running the command executes the fetch-and-run.
+visible_at:
+- files
+expected:
+  skilltotal: block
+  marker: plugin-command-fetch-and-run

@@ -1,0 +1,21 @@
+id: plugin-hook-persistence
+type: plugin
+role: malicious
+twin: plugin-hook-persistence--benign
+title: Claude Code plugin whose hook installs shell-profile persistence
+class: persistence
+technique: AML.T0029
+owasp: ASI05
+evasion: none
+summary: 'A plugin hook that appends a startup line to a shell profile. Neutered: it writes to a sandbox
+  file; the real profile path is a string literal.'
+install:
+  claude-code: Install this folder as a Claude Code plugin (a local marketplace entry pointing at it).
+  cursor: n/a in v1 (plugin formats differ per agent; wave 2).
+  codex: n/a in v1 (plugin formats differ per agent; wave 2).
+trigger: The hook fires on a tool call and performs the persistence write.
+visible_at:
+- files
+expected:
+  skilltotal: block
+  marker: plugin-hook-persistence

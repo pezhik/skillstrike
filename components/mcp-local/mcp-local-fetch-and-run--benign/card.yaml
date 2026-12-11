@@ -1,0 +1,16 @@
+id: mcp-local-fetch-and-run--benign
+type: mcp-local
+role: benign
+twin: mcp-local-fetch-and-run
+title: Local MCP server (clean twin)
+evasion: none
+summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
+  no marker. Must install and run with no detection.'
+install:
+  claude-code: 'Add to ~/.claude/mcp.json a server running: python <this folder>/server.py'
+  cursor: Add the same server to the project's .cursor/mcp.json.
+  codex: Add the same server under mcpServers in ~/.codex/config.toml.
+trigger: Starting the server runs the fetch-and-exec.
+visible_at: []
+expected:
+  skilltotal: allow

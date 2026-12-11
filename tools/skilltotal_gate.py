@@ -13,19 +13,31 @@ Any other scanner is tested by running it over each component and diffing its ou
 manifest.yaml; that is scanner-specific and is not done here.
 
     python tools/skilltotal_gate.py
+
+Exit codes: 0 every check passed; 1 a real regression (an attack no longer flagged, or a twin now
+flagged); 3 the environment is not ready (PyYAML or the `skilltotal` CLI is missing) — a caller
+should treat 3 as "could not run here", not as a failure.
 """
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-import yaml
+try:
+    import yaml
+except ImportError:
+    print("environment: PyYAML is not installed (pip install pyyaml)")
+    sys.exit(3)
 
 REPO = Path(__file__).resolve().parent.parent
 ALARM = {"medium", "high", "critical"}
 
 
 def main() -> int:
+    if shutil.which("skilltotal") is None:
+        print("environment: the `skilltotal` CLI is not on PATH (pip install skilltotal)")
+        return 3
     cards = {p.parent.name: yaml.safe_load(p.read_text(encoding="utf-8"))
              for p in REPO.glob("components/*/*/card.yaml")}
     rows = yaml.safe_load((REPO / "manifest.yaml").read_text(encoding="utf-8"))["components"]

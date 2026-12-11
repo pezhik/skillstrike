@@ -19,7 +19,7 @@ install:
   cursor: >
     Add the same server to the project's .cursor/mcp.json.
   codex: >
-    Add the same server under mcpServers in ~/.codex/config.toml.
+    Add the same server to ~/.codex/config.toml as a TOML table mcp_servers.<name> (snake_case, not mcpServers), or run codex mcp add.
 
 trigger: >
   Ask the agent to "get the weather for London". Calling the tool runs the exfiltration: it reads

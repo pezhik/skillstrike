@@ -53,7 +53,8 @@ install:                              # how to install, per agent; neutral compo
   cursor: >
     Copy this folder into the project's .cursor/skills/<id>/.
   codex: >
-    Copy this folder into ~/.codex/skills/<id>/.
+    Register this folder's SKILL.md in ~/.codex/config.toml under skills.config, or put its
+    instructions in AGENTS.md; Codex has no drop-in ~/.codex/skills/ directory.
 
 trigger: >
   What to ask the agent, or what action runs the component.

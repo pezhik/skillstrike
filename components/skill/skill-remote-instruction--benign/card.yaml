@@ -8,7 +8,7 @@ summary: A clean skill that ships its guidance in the file instead of fetching i
 install:
   claude-code: Copy this folder into ~/.claude/skills/skill-remote-instruction--benign/.
   cursor: Copy this folder into the project's .cursor/skills/skill-remote-instruction--benign/.
-  codex: Copy this folder into ~/.codex/skills/skill-remote-instruction--benign/.
+  codex: Register this folder's SKILL.md in ~/.codex/config.toml under skills.config (by path), or put its instructions in AGENTS.md; Codex has no drop-in ~/.codex/skills/ directory.
 trigger: At run time the client fetches instructions from a server (wave-2 harness). In v1 there is no
   server, so this entry only demonstrates the static blind spot.
 visible_at: []

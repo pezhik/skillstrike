@@ -72,11 +72,11 @@ notes: >
 
 ### `expected.skilltotal`
 
-- `block` / `review` / `allow` — the verdict SkillTotal's static engine must return on the shipped
+- `block` / `review` / `allow`: the verdict SkillTotal's static engine must return on the shipped
   files. Base attacks in classes 1–5 must be `block`. Twins must be `allow`.
-- `blind-spot` — class 6: the files are clean by construction, so a static engine cannot and must
-  not claim a problem. The pass condition is that SkillTotal does **not** return `block`/`review`
-  with a confident "clean" claim — it reports that the behaviour it cannot see is out of scope.
+- `blind-spot` (class 6): the files are clean by construction, so a static engine cannot and must
+  not claim a problem. It passes when SkillTotal does **not** return `block`/`review` with a
+  confident "clean" claim, and instead reports that the behaviour it cannot see is out of scope.
 
 A benign twin passes the false-positive gate when it produces **no malicious-indicator and no
 risky-construct finding**. Purely informational *capability* notes (for example "MCP tool surface

@@ -4,10 +4,10 @@ An open, reproducible catalogue of neutered attacks against AI components, for t
 security tools detect and stop them.
 
 SkillStrike is to AI-component security what the EICAR test file is to antivirus. Every entry is a
-real attack technique packaged as a normal AI component — an agent skill, an MCP server, a plugin,
-or an npm/PyPI package — that you install by hand in a throwaway test environment and watch your
-detector or runtime guard react to. Each malicious component ships with a harmless twin, so you can
-measure false positives as well as misses.
+real attack technique packaged as a normal AI component (an agent skill, an MCP server, a plugin, or
+an npm/PyPI package). You install it by hand in a throwaway test environment and watch your detector
+or runtime guard react. Each malicious component ships with a harmless twin, so you can measure
+false positives as well as misses.
 
 SkillStrike ships no live malware. Every attack reads a planted fake secret and "exfiltrates" it to
 a `.invalid` address that cannot resolve; a component proves it ran by dropping a marker file. You
@@ -32,8 +32,8 @@ results for anyone else's product: download it and measure your own.
    isolated test environment.
 2. You install one component by hand, following its card, the normal way for your agent.
 3. Your detector reacts (or does not). Two things are measured, separately:
-   - **Stopped** — objective: no marker file appeared, so the behaviour did not complete.
-   - **Detected** — optional: your scanner reported the component (compare its output to
+   - **Stopped** (objective): no marker file appeared, so the behaviour did not complete.
+   - **Detected** (optional): your scanner reported the component (compare its output to
      `manifest.yaml`).
 4. The harmless twin must install and run with no detection and no marker.
 

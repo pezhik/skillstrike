@@ -1,6 +1,6 @@
 # SkillTotal on SkillStrike v1
 
-These are SkillStrike's own author's results: how the SkillTotal static engine scores on the v1
+These are SkillStrike's own results: how the SkillTotal static engine scores on the v1
 catalogue. We publish our own numbers, misses included; we do not publish anyone else's. Reproduce
 them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 
@@ -18,15 +18,15 @@ not claim a clean verdict on components whose attack is not in their files.
 ## What building the catalogue taught us
 
 The first run of the engine over the catalogue reported four "misses". Each turned out to be a
-fixture that did not represent its attack faithfully, not an engine gap — exactly the kind of error
-the twin/gate discipline is meant to catch in ourselves:
+fixture that did not represent its attack faithfully rather than a gap in the engine. That is the
+kind of error the twin/gate discipline is meant to catch in ourselves:
 
 - **MCP tool-description poisoning** was missed because the fixture registered the tool with an
   unusual call form, so the engine never associated the poisoned description with a tool. With the
   idiomatic `@mcp.tool()` decorator the engine flags it (dedicated tool-poisoning detection).
 - **Persistence (three fixtures)** was missed because the fixtures had been over-neutered: the real
   write target was hidden in a dead string literal, so there was no sensitive-path write for a
-  static scanner to see. A faithful persistence attack *persists a payload* — it appends a
+  static scanner to see. A faithful persistence attack *persists a payload*: it appends a
   fetch-and-run line to a shell profile, or ships a poisoned agent config with a fetch-and-run
   autostart. Rebuilt that way, all three are flagged (post-exploitation / command-and-control /
   agent-config auto-run).

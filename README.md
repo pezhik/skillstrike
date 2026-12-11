@@ -18,13 +18,18 @@ Part of the [SkillTotal](https://www.skilltotal.ai) project. Apache-2.0.
 
 ## What it is for
 
-- Check a static scanner (does it flag the component before install?).
-- Check a runtime guard (does it stop the behaviour when the component runs?).
-- Compare tools on the same attack library, with false-positive scoring from the twins.
-- Measure a tool against *fresh* techniques, not only ones it has already learned.
+You run SkillStrike on your own tooling, either as a security vendor hardening your own detection or
+as that vendor's user deciding what your guard should block, review, or allow.
 
-SkillStrike publishes its method and SkillTotal's own results, misses included. It does not publish
-results for anyone else's product: download it and measure your own.
+- Check a static scanner: does it flag the component before install?
+- Check a runtime guard: does it stop the behaviour when the component runs?
+- Measure your false positives against the harmless twins, so you catch attacks without blocking
+  safe components.
+- Test yourself against fresh and evasion-masked techniques, so a tool can't pass just by
+  recognizing attacks it already knows.
+
+SkillStrike publishes its method and SkillTotal's own results, misses included. It never tests or
+publishes results for anyone else's product; download it and measure your own.
 
 ## Get it
 

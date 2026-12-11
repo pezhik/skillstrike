@@ -26,7 +26,32 @@ Part of the [SkillTotal](https://www.skilltotal.ai) project. Apache-2.0.
 SkillStrike publishes its method and SkillTotal's own results, misses included. It does not publish
 results for anyone else's product: download it and measure your own.
 
-## How a test works
+## Get it
+
+```
+git clone https://github.com/pezhik/skillstrike
+cd skillstrike
+pip install .
+```
+
+The catalogue is the `components/` folder of the repository. The PyPI package holds only the
+`skillstrike` command, so run it from the cloned folder, or set `SKILLSTRIKE_CATALOGUE` to the path of that folder.
+
+## Check a static scanner in one command
+
+```
+skillstrike run --scanner "skilltotal scan {path} --fail-on medium"
+```
+
+`run` starts your scanner once per component folder (`{path}`) and counts the attacks it flagged
+and the harmless twins it flagged (false positives). Attacks the catalogue marks as invisible to
+static analysis are listed apart and never count as a miss. A component counts as flagged when the
+scanner exits with a non-zero code. If your scanner always exits 0, pass `--flag-regex` with a
+pattern that appears in its output only when it reports something. `--json FILE` writes the
+per-component results. For CI, `--strict` makes the command fail when an attack is missed or a
+twin is flagged.
+
+## How a runtime test works
 
 1. `python -m skillstrike setup` places a fake secret and prepares the marker directory in an
    isolated test environment.
@@ -50,4 +75,7 @@ real thing to a detector, and installing components by hand runs their code.
 
 ## Status
 
-Early. Format and first exemplars only. Not yet published to PyPI or npm.
+Early. The catalogue has 24 attacks, each with a harmless twin, across four component types: agent
+skill, local MCP server, Claude Code plugin, and npm/PyPI package. Three of the attacks cannot be
+seen by static analysis, and there is no automated way to fire them at a runtime guard yet; you run
+those by hand.

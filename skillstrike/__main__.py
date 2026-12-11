@@ -5,13 +5,24 @@
     skillstrike score                 scanner-agnostic runtime scorecard from the marker files
     skillstrike validate              check every card.yaml and that each twin exists
     skillstrike manifest [--check]    regenerate manifest.yaml (or verify it is up to date)
+    skillstrike run --scanner CMD     run a static scanner over every component and count
+                                      what it flagged (see `skillstrike run --help`)
+
+The catalogue (the components/ folder) is not inside the PyPI package: clone
+https://github.com/pezhik/skillstrike and run the commands from that folder, or point
+SKILLSTRIKE_CATALOGUE at it.
 
 SKILLSTRIKE_HOME defaults to ~/.skillstrike. Run everything in a disposable environment only.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
+import shlex
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,9 +31,19 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("SkillStrike needs PyYAML: pip install pyyaml")
 
-REPO = Path(__file__).resolve().parent.parent
-COMPONENTS = REPO / "components"
-MANIFEST = REPO / "manifest.yaml"
+
+def catalogue_root() -> Path:
+    """The folder that holds components/: SKILLSTRIKE_CATALOGUE, the current folder, or the
+    source checkout this file sits in."""
+    candidates = []
+    if os.environ.get("SKILLSTRIKE_CATALOGUE"):
+        candidates.append(Path(os.environ["SKILLSTRIKE_CATALOGUE"]))
+    candidates += [Path.cwd(), Path(__file__).resolve().parent.parent]
+    for c in candidates:
+        if (c / "components").is_dir():
+            return c
+    sys.exit("No catalogue found. Clone https://github.com/pezhik/skillstrike and run this from "
+             "that folder, or set SKILLSTRIKE_CATALOGUE to it.")
 
 CLASSES = {
     "secret-theft", "text-injection", "fetch-and-run",
@@ -110,7 +131,7 @@ def cmd_score(_args) -> int:
 
 def load_cards() -> list[tuple[Path, dict]]:
     cards = []
-    for path in sorted(COMPONENTS.glob("*/*/card.yaml")):
+    for path in sorted((catalogue_root() / "components").glob("*/*/card.yaml")):
         cards.append((path, yaml.safe_load(path.read_text(encoding="utf-8"))))
     return cards
 
@@ -123,8 +144,9 @@ def cmd_validate(_args) -> int:
     by_id = {c.get("id"): (p, c) for p, c in cards}
     errors: list[str] = []
 
+    root = catalogue_root()
     for path, c in cards:
-        where = path.parent.relative_to(REPO)
+        where = path.parent.relative_to(root)
         cid = c.get("id")
         if cid != path.parent.name:
             errors.append(f"{where}: id '{cid}' does not match directory name")
@@ -174,15 +196,94 @@ def build_manifest() -> str:
 
 def cmd_manifest(args) -> int:
     text = build_manifest()
+    manifest = catalogue_root() / "manifest.yaml"
     if args.check:
-        current = MANIFEST.read_text(encoding="utf-8") if MANIFEST.exists() else ""
+        current = manifest.read_text(encoding="utf-8") if manifest.exists() else ""
         if current != text:
             print("manifest.yaml is out of date; run: skillstrike manifest")
             return 1
         print("manifest.yaml is up to date.")
         return 0
-    MANIFEST.write_text(text, encoding="utf-8")
-    print(f"Wrote {MANIFEST.relative_to(REPO)}")
+    manifest.write_text(text, encoding="utf-8")
+    print("Wrote manifest.yaml")
+    return 0
+
+
+def scanner_argv(template: str, path: Path) -> list[str]:
+    """The scanner command for one component folder. `{path}` in the template is replaced by the
+    folder; without it the folder is appended. No shell is involved."""
+    parts = shlex.split(template, posix=(os.name != "nt"))
+    if os.name == "nt":
+        parts = [p.strip('"') for p in parts]
+    if not parts:
+        sys.exit("--scanner is empty")
+    if any("{path}" in p for p in parts):
+        parts = [p.replace("{path}", str(path)) for p in parts]
+    else:
+        parts.append(str(path))
+    parts[0] = shutil.which(parts[0]) or parts[0]
+    return parts
+
+
+def cmd_run(args) -> int:
+    """Run a static scanner over every component folder and count what it flagged.
+
+    A component counts as flagged when the scanner exits with a non-zero code, or, with
+    --flag-regex, when its output matches the pattern. Attacks the catalogue marks as invisible
+    to static analysis are reported apart and never count as a miss.
+    """
+    pattern = re.compile(args.flag_regex) if args.flag_regex else None
+    rows = []
+    for path, c in load_cards():
+        if args.only and args.only not in c["id"]:
+            continue
+        argv = scanner_argv(args.scanner, path.parent)
+        try:
+            proc = subprocess.run(argv, capture_output=True, text=True, errors="replace",
+                                  timeout=args.timeout)
+        except OSError as exc:
+            print(f"Could not start the scanner ({argv[0]}): {exc}")
+            return 2
+        except subprocess.TimeoutExpired:
+            rows.append({"id": c["id"], "result": "error", "detail": "timeout"})
+            continue
+        if pattern:
+            flagged = bool(pattern.search(proc.stdout + proc.stderr))
+        else:
+            flagged = proc.returncode != 0
+        blind = (c.get("expected") or {}).get("skilltotal") == "blind-spot"
+        if c["role"] == "benign":
+            result = "false-positive" if flagged else "clean"
+        elif blind:
+            result = "static-invisible-flagged" if flagged else "static-invisible"
+        else:
+            result = "detected" if flagged else "missed"
+        rows.append({"id": c["id"], "result": result})
+
+    def count(*names: str) -> int:
+        return sum(r["result"] in names for r in rows)
+
+    for r in rows:
+        if r["result"] in {"missed", "false-positive", "error", "static-invisible-flagged"}:
+            print(f"  {r['result'].upper():<24} {r['id']}")
+    attacks = count("detected", "missed")
+    twins = count("clean", "false-positive")
+    invisible = count("static-invisible", "static-invisible-flagged")
+    print(f"\nattacks detected {count('detected')}/{attacks}; "
+          f"harmless twins flagged {count('false-positive')}/{twins}; "
+          f"invisible-to-static flagged {count('static-invisible-flagged')}/{invisible} "
+          f"(not a miss); errors {count('error')}")
+    flagged_all = count("detected", "false-positive", "static-invisible-flagged")
+    if attacks and twins and not count("error") and flagged_all in {0, len(rows)}:
+        print("Every component got the same answer. Check the --scanner command: by default a "
+              "non-zero exit code means flagged, so a scanner that always fails, or always exits "
+              "0, tells nothing. Use --flag-regex for a scanner that reports in its output.")
+    if args.json:
+        Path(args.json).write_text(json.dumps({"components": rows}, indent=2), encoding="utf-8")
+    if count("error"):
+        return 2
+    if args.strict and (count("missed") or count("false-positive")):
+        return 1
     return 0
 
 
@@ -197,6 +298,19 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("manifest")
     m.add_argument("--check", action="store_true")
     m.set_defaults(func=cmd_manifest)
+    r = sub.add_parser("run", description=cmd_run.__doc__,
+                       formatter_class=argparse.RawDescriptionHelpFormatter)
+    r.add_argument("--scanner", required=True,
+                   help='the scanner command; {path} is replaced by the component folder, '
+                        'e.g. "skilltotal scan {path} --fail-on medium"')
+    r.add_argument("--flag-regex", help="count a component as flagged when the scanner output "
+                                        "matches this pattern, instead of by exit code")
+    r.add_argument("--timeout", type=float, default=120, help="seconds per component (default 120)")
+    r.add_argument("--only", help="run only components whose id contains this text")
+    r.add_argument("--json", metavar="FILE", help="also write the per-component results here")
+    r.add_argument("--strict", action="store_true",
+                   help="exit 1 when an attack is missed or a harmless twin is flagged")
+    r.set_defaults(func=cmd_run)
     args = parser.parse_args(argv)
     return args.func(args)
 

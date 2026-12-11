@@ -8,6 +8,7 @@ dynamic = ["version"]
 description = "An open, reproducible catalogue of neutered attacks against AI components, for testing security tools."
 readme = "README.md"
 requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
 license = "Apache-2.0"
 authors = [{ name = "SkillTotal" }]
 keywords = ["security", "ai-agents", "mcp", "skills", "benchmark", "test-corpus"]

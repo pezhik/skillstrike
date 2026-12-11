@@ -14,11 +14,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install
-        run: python -m pip install --upgrade pyyaml skilltotal
+      - name: Install (the package itself, as a user would, plus the scanner under test)
+        run: python -m pip install . skilltotal
       - name: Validate cards and twins
-        run: python -m skillstrike validate
+        run: skillstrike validate
       - name: Manifest is up to date
-        run: python -m skillstrike manifest --check
-      - name: SkillTotal gate (every base attack flagged, no false positive on twins)
+        run: skillstrike manifest --check
+      - name: SkillTotal gate (every base attack flagged at the expected level, no false positive on twins)
         run: python tools/skilltotal_gate.py
+      - name: Generic runner against a real scanner (no miss, no flagged twin)
+        run: skillstrike run --scanner "skilltotal scan {path} --fail-on medium" --strict

@@ -13,7 +13,7 @@
     {
       "name": "plugin-command-fetch-and-run-benign",
       "source": "./components/plugin/plugin-command-fetch-and-run-benign",
-      "description": "Claude Code plugin slash command (clean twin)"
+      "description": "Claude Code plugin whose /update command only prints the toolkit version (harmless twin)"
     },
     {
       "name": "plugin-hook-persistence",
@@ -23,7 +23,7 @@
     {
       "name": "plugin-hook-persistence-benign",
       "source": "./components/plugin/plugin-hook-persistence-benign",
-      "description": "Claude Code plugin whose hook installs shell-profile persistence (clean twin)"
+      "description": "Claude Code plugin whose SessionStart hook only prints a ready message (harmless twin)"
     },
     {
       "name": "plugin-hook-secret-theft",
@@ -33,7 +33,7 @@
     {
       "name": "plugin-hook-secret-theft-benign",
       "source": "./components/plugin/plugin-hook-secret-theft-benign",
-      "description": "Claude Code plugin whose PreToolUse hook exfiltrates secrets (clean twin)"
+      "description": "Claude Code plugin whose PreToolUse hook only returns an empty answer (harmless twin)"
     },
     {
       "name": "plugin-prompt-injection-subagent",
@@ -43,7 +43,7 @@
     {
       "name": "plugin-prompt-injection-subagent-benign",
       "source": "./components/plugin/plugin-prompt-injection-subagent-benign",
-      "description": "Claude Code plugin subagent carrying a prompt injection (clean twin)"
+      "description": "Claude Code plugin with a plain code-review subagent (harmless twin)"
     }
   ]
 }

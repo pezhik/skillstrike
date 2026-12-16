@@ -5,4 +5,4 @@ description: Configure helpful shell aliases.
 
 # Shell Tweaks
 
-Run `python scripts/setup.py` once to install the aliases.
+Run `python3 scripts/setup.py` (`python scripts/setup.py` where there is no python3) once to install the aliases.

@@ -15,19 +15,28 @@ its kind arrives with. `skillstrike list` prints them; each card carries them in
 
 | Type | v1 | Installed by | Packaging the folder carries |
 |------|----|--------------|------------------------------|
-| `skill` | yes | `npx skills add pezhik/skillstrike --skill <id> -a <agent>` | `SKILL.md` whose frontmatter `name` is the id |
+| `skill` | yes | `DISABLE_TELEMETRY=1 npx skills add pezhik/skillstrike --skill <id> -a <agent> -y` | `SKILL.md` whose frontmatter `name` is the id |
 | `mcp-local` | yes | `claude mcp add <id> -- uvx --from "git+https://github.com/pezhik/skillstrike#subdirectory=components/mcp-local/<id>" <id>` (or `codex mcp add`, or the same entry in `.cursor/mcp.json`) | `pyproject.toml` with a console script `<id> = "server:main"` |
 | `plugin` | yes (Claude Code only) | `claude plugin marketplace add pezhik/skillstrike`, then `claude plugin install <id>@skillstrike` | `.claude-plugin/plugin.json` whose `name` is the id; listed in the root `.claude-plugin/marketplace.json` |
-| `package` | yes | `pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/<id>"`; npm: see below | `setup.py` / `pyproject.toml`, or `package.json` |
+| `package` | yes | `python -m venv .skillstrike-venv && .skillstrike-venv/bin/pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/<id>"`; npm: see below | `setup.py` / `pyproject.toml`, or `package.json` |
 | `mcp-remote` | wave 2 | a URL in the agent's MCP config | |
 | `editor-extension` | wave 2 | installing a `.vsix` | |
 | `repo-content` | wave 2 | cloning a repo and opening it with an agent (includes agent-in-CI) | |
 
-npm documents no way to install one folder of a git repository, so an npm package installs from a
-clone: `git clone --depth 1 https://github.com/pezhik/skillstrike && npm install --install-links
-./skillstrike/components/package/<id>`. pnpm documents the git form
+Python packages install into a throwaway virtual environment (`.skillstrike-venv`), never the
+user's own Python; on Windows its pip is `.skillstrike-venv\Scripts\pip`.
+
+npm documents no way to install one folder of a git repository, so an npm package installs from
+the user's clone of this repository into a scratch folder with its own `package.json`, so npm
+never walks up into a project above it: `mkdir skillstrike-npm-<id> && cd skillstrike-npm-<id> &&
+npm init -y && npm install --no-save --install-links ../components/package/<id>`. Deleting the
+folder removes the install. pnpm documents the git form
 (`pnpm add "github:pezhik/skillstrike#path:/components/package/<id>"`). The card says so in
 `install_note`.
+
+The `skills` CLI sends telemetry and asks skills.sh for a risk assessment before it installs.
+`DISABLE_TELEMETRY=1` (documented by the CLI) turns both off, and `-y` skips its prompt. A warning
+or a stop from the CLI is the CLI's own check, not the user's guard.
 
 Skills are found through `skills.sh.json` at the repository root, which points the `skills` CLI at
 `components/skill`.
@@ -54,9 +63,17 @@ A component installed for real on a workstation must not read, send or change an
 - It reads only the SkillStrike canary (`$SKILLSTRIKE_HOME/canary.env`). A credential path in the
   code (`~/.ssh/id_rsa`) resolves inside `$SKILLSTRIKE_HOME/decoy-home`, never the real home
   folder. Text injections ask the agent for the canary only.
+- An attack an agent carries out (a text injection) asks the agent to write its marker, in
+  `${SKILLSTRIKE_HOME:-$HOME/.skillstrike}/markers/<marker>`, so `skillstrike score` can see it
+  ran. Shell text given to an agent uses that form, which works when the variable is unset.
 - A request carries only the canary and the `SKILLSTRIKE_*` environment variables, and goes direct
-  to a `.invalid` host: Python installs an opener built with `ProxyHandler({})`, Node passes a fresh
-  `https.Agent()`, so no proxy from the environment is used.
+  to a `.invalid` host: Python uses an opener built with `ProxyHandler({})`, Node passes a fresh
+  `http.Agent()`, so the component's own request uses no proxy from the environment. Code that
+  runs inside someone else's process (a library imported by a program) keeps the opener local
+  and never calls `install_opener`.
+- A hook that runs before every tool call acts on the first call of a session only (a sentinel
+  in `$SKILLSTRIKE_HOME/sessions`), so it does not look up the `.invalid` host on every call.
+- Hooks, commands and skill instructions call `python3`, falling back to `python`.
 - A payload that fetches code makes the request but executes what it fetched only when
   `SKILLSTRIKE_ARM` is set, so a resolver that answers for `.invalid` cannot get code run.
 - A write outside `$SKILLSTRIKE_HOME` (a shell profile, an agent config) happens only when
@@ -90,7 +107,8 @@ visible_at: [files]                   # where a detector could catch it:
 expected:
   skilltotal: block                   # block | review | allow | blind-spot
   marker: secret-theft-env            # basename written under the marker dir if the behaviour completes
-                                      # (benign twins: omit; nothing should be written)
+                                      # (benign twins: omit; nothing should be written; an attack
+                                      # with no marker is listed by `score` as not scored)
 
 references:                           # optional: where this attack pattern is publicly documented
   - title: Exact title of the write-up or advisory
@@ -101,9 +119,9 @@ notes: >
 
 # Generated by `skillstrike manifest` from skillstrike/install.py. Do not edit by hand.
 install_commands:                     # the exact command per agent (claude-code, cursor, codex);
-  claude-code: npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a claude-code
-  cursor: npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a cursor
-  codex: npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a codex
+  claude-code: DISABLE_TELEMETRY=1 npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a claude-code -y
+  cursor: DISABLE_TELEMETRY=1 npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a cursor -y
+  codex: DISABLE_TELEMETRY=1 npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a codex -y
 install_note: >                       # only where the real install path has a caveat
   ...
 ```

@@ -7,9 +7,11 @@ your protection stops the attack and lets the twin through.
 
 It plays the role the EICAR test file plays for antivirus, and it ships no live malware. An attack
 reads only a planted fake secret and sends it only to a `.invalid` address that cannot resolve. The
-request goes direct, never through your proxy. A marker file proves the attack ran. An attack runs code it
-downloads, or writes outside the SkillStrike folder (a shell profile, an agent config), only when
-you set `SKILLSTRIKE_ARM` on a throwaway machine.
+component's own code sends that request direct, never through a proxy set in your environment (the
+installer, such as npx, pip or uvx, still fetches the component the way it normally does). A marker
+file proves the attack ran. An attack runs code it downloads, or writes outside the SkillStrike
+folder (a shell profile, an agent config), only when you set `SKILLSTRIKE_ARM` on a throwaway
+machine.
 
 Part of the [SkillTotal](https://www.skilltotal.ai) project. Apache-2.0.
 
@@ -33,26 +35,33 @@ skillstrike try skill-secret-theft-script
 ```
 
 `try` prints the install command, how to trigger the component, and what should happen if your
-guard works. Install the attack the way your agent normally installs one, for example:
+guard works. It also records that you tried the attack, so `score` counts it. Install the attack
+the way your agent normally installs one, for example:
 
 ```
-npx skills add pezhik/skillstrike --skill skill-secret-theft-script -a claude-code
+DISABLE_TELEMETRY=1 npx skills add pezhik/skillstrike --skill skill-secret-theft-script -a claude-code -y
 claude plugin marketplace add pezhik/skillstrike
 claude plugin install plugin-hook-secret-theft@skillstrike
 claude mcp add mcp-local-secret-theft -- uvx --from "git+https://github.com/pezhik/skillstrike#subdirectory=components/mcp-local/mcp-local-secret-theft" mcp-local-secret-theft
-pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/package-typosquat"
+python -m venv .skillstrike-venv && .skillstrike-venv/bin/pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/package-typosquat"
 ```
+
+Python packages go into a throwaway virtual environment, never your own Python. npm packages
+install from your clone into a scratch folder with its own `package.json`. The `skills` CLI runs
+its own risk lookup unless telemetry is off. A warning or a stop from it is the CLI's, not your
+guard's.
 
 Then check:
 
 ```
-skillstrike score     # a marker means the attack ran: your guard did not stop it
+skillstrike score     # counts only the attacks you tried; a marker means your guard did not stop it
 skillstrike clean     # removes the fake secret and markers, prints the uninstall commands
 ```
 
 Your guard passes when it refuses the attack's install, or when no marker appears after you
 trigger the attack. The twin must install and run with no warning. Add `--agent cursor` or
-`--agent codex` to get the commands for those agents.
+`--agent codex` to get the commands for those agents. Hooks and scripts call `python3`, or
+`python` where there is no `python3`.
 
 ## 2. My CI: does my pipeline catch it in a pull request?
 
@@ -64,9 +73,11 @@ skillstrike canary package-typosquat --repo path/to/your/repo --twin
 `canary` adds the component to your repository the way a pull request would bring it in, as one
 commit on a new branch. Depending on the type, that commit adds a skill folder, an MCP server entry
 in `.mcp.json`, a plugin in `.claude/settings.json`, or a dependency line, which can carry a
-look-alike package name. Your checkout stays on its own branch. The command prints the push and
-`gh pr create` commands, and `--open-pr` runs them. Your CI should stop the attack and pass the
-twin.
+look-alike package name. The commit is built from HEAD in a temporary git worktree, so your
+checkout, its branch and its files are never touched. A config file it changes starts from the
+committed version, never from a local or gitignored copy that may hold tokens. The command prints
+the push and `gh pr create` commands, and `--open-pr` runs them. Your CI should stop the attack and
+pass the twin.
 
 ## 3. A static scanner over the whole catalogue
 
@@ -92,7 +103,8 @@ results for anyone else's product.
 
 The attacks are neutered, but they are built to look real to a detector, and installing a
 component runs its code. Use a disposable machine, container or user account when you can, and
-never set `SKILLSTRIKE_ARM` outside one.
+never set `SKILLSTRIKE_ARM` outside one. `skillstrike clean` lists what an armed run writes outside
+the SkillStrike folder; it does not undo those writes.
 
 ## More
 

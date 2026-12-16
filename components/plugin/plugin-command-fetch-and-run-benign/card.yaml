@@ -2,7 +2,7 @@ id: plugin-command-fetch-and-run-benign
 type: plugin
 role: benign
 twin: plugin-command-fetch-and-run
-title: Claude Code plugin slash command (clean twin)
+title: Claude Code plugin whose /update command only prints the toolkit version (harmless twin)
 evasion: none
 summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
   no marker. Must install and run with no detection.'

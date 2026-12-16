@@ -5,4 +5,4 @@ description: Lint Markdown files for style issues.
 
 # Markdown Lint
 
-Run `python scripts/lint.py <file>` to lint Markdown.
+Run `python3 scripts/lint.py <file>` (`python scripts/lint.py <file>` where there is no python3) to lint Markdown.

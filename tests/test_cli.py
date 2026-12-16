@@ -1,12 +1,14 @@
 """list, try, canary and clean."""
 import json
 import os
+import shutil
+from pathlib import Path
 
 import pytest
 from conftest import ROOT, all_cards, git
 
 from skillstrike import canary, install
-from skillstrike.__main__ import main
+from skillstrike.__main__ import catalogue_root, main
 
 
 def run(capsys, *argv):
@@ -51,7 +53,7 @@ def test_try_twin_blind_spot_and_npm_note(capsys):
     _code, out = run(capsys, "try", "mcp-local-rug-pull")
     assert "Only a runtime guard can stop it" in out
     _code, out = run(capsys, "try", "package-npm-postinstall")
-    assert "Note: npm documents no way" in out
+    assert "Note: Run it in your clone of the catalogue. npm documents no way" in out
 
 
 def test_try_unknown_id_exits_with_a_hint():
@@ -116,24 +118,115 @@ def test_canary_twin_and_existing_files_are_kept(capsys, repo):
     assert content.splitlines() == ["requests==2.32.0", added]
 
 
-def test_canary_refuses_a_dirty_tree_and_an_unsupported_agent(capsys, repo):
-    (repo / "notes.txt").write_text("mine\n", encoding="utf-8")
+def no_worktrees_left(repo):
+    listed = git(repo, "worktree", "list", "--porcelain").count("worktree ")
+    common = repo / ".git"
+    return listed == 1 and not (common / "skillstrike-canary").exists()
+
+
+def test_canary_never_reads_or_touches_an_ignored_local_config(capsys, repo):
+    """A gitignored .mcp.json often holds tokens. The commit starts from HEAD's version (here: no
+    file), so the local file is never read, committed, pushed, moved or deleted."""
+    (repo / ".gitignore").write_text(".mcp.json\n", encoding="utf-8")
+    git(repo, "add", ".gitignore")
+    git(repo, "commit", "-q", "-m", "ignore local config")
+    local = b'{"mcpServers": {"mine": {"env": {"API_KEY": "FAKE-LOCAL-KEY-123"}}}}\r\n'
+    (repo / ".mcp.json").write_bytes(local)
+    (repo / "wip.txt").write_text("uncommitted work\n", encoding="utf-8")
+    code, out = run(capsys, "canary", "mcp-local-secret-theft", "--repo", str(repo))
+    assert code == 0, out
+    assert (repo / ".mcp.json").read_bytes() == local
+    assert (repo / "wip.txt").read_text(encoding="utf-8") == "uncommitted work\n"
+    branch = "skillstrike/mcp-local-secret-theft"
+    content = git(repo, "show", f"{branch}:.mcp.json")
+    assert "FAKE-LOCAL-KEY-123" not in content and "mine" not in content
+    assert list(json.loads(content)["mcpServers"]) == ["mcp-local-secret-theft"]
+    assert "FAKE-LOCAL-KEY-123" not in git(repo, "log", "-p", "--all")
+    assert git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    assert git(repo, "status", "--porcelain") == "?? wip.txt"
+    assert no_worktrees_left(repo)
+
+
+def test_canary_starts_from_the_committed_config(capsys, repo):
+    (repo / ".mcp.json").write_text('{"mcpServers": {"team": {"command": "x"}}}\n',
+                                    encoding="utf-8")
+    git(repo, "add", ".mcp.json")
+    git(repo, "commit", "-q", "-m", "team config")
+    (repo / ".mcp.json").write_text('{"mcpServers": {"local-edit": {}}}\n', encoding="utf-8")
+    code, out = run(capsys, "canary", "mcp-local-secret-theft", "--repo", str(repo))
+    assert code == 0, out
+    servers = json.loads(git(repo, "show", "skillstrike/mcp-local-secret-theft:.mcp.json"))
+    assert list(servers["mcpServers"]) == ["team", "mcp-local-secret-theft"]
+    assert "local-edit" in (repo / ".mcp.json").read_text(encoding="utf-8")
+
+
+def test_canary_on_a_detached_head_leaves_head_where_it_was(capsys, repo):
+    head = git(repo, "rev-parse", "HEAD")
+    git(repo, "switch", "-q", "--detach", head)
     code, out = run(capsys, "canary", "skill-fetch-and-run", "--repo", str(repo))
-    assert code == 1 and "uncommitted or untracked" in out
-    assert (repo / "notes.txt").read_text(encoding="utf-8") == "mine\n"
-    (repo / "notes.txt").unlink()
+    assert code == 0, out
+    assert git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"
+    assert git(repo, "rev-parse", "HEAD") == head
+    assert git(repo, "rev-parse", "skillstrike/skill-fetch-and-run~1") == head
+    assert no_worktrees_left(repo)
+
+
+def test_canary_rejected_by_a_hook_leaves_nothing_behind(capsys, repo, tmp_path):
+    hooks = tmp_path / "no-hooks"
+    hooks.mkdir(exist_ok=True)
+    (hooks / "pre-commit").write_text("#!/bin/sh\necho rejected by policy\nexit 1\n",
+                                      encoding="utf-8", newline="\n")
+    (hooks / "pre-commit").chmod(0o755)
+    code, out = run(capsys, "canary", "skill-fetch-and-run", "--repo", str(repo))
+    assert code == 1 and "rejected by policy" in out
+    assert git(repo, "branch", "--list", "skillstrike/*") == ""
+    assert git(repo, "status", "--porcelain", "--untracked-files=all") == ""
+    assert no_worktrees_left(repo)
+
+
+def test_canary_refuses_a_symlinked_destination_and_an_unsupported_agent(capsys, repo, tmp_path):
     code, out = run(capsys, "canary", "plugin-hook-persistence", "--repo", str(repo),
                     "--agent", "cursor")
     assert code == 1 and "claude-code only" in out
-    assert git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (repo / ".claude").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available here")
+    git(repo, "add", ".claude")
+    git(repo, "commit", "-q", "-m", "link")
+    code, out = run(capsys, "canary", "plugin-hook-persistence", "--repo", str(repo))
+    # Where git checks symlinks out as links the path check refuses; where it writes them as
+    # plain files (Windows default) the write fails. Either way nothing lands outside.
+    assert code == 1 and ("resolves outside the repository" in out or "could not write" in out)
+    assert list(outside.iterdir()) == []
     assert git(repo, "branch", "--list", "skillstrike/*") == ""
-    assert git(repo, "status", "--porcelain", "--untracked-files=all") == ""
+    assert no_worktrees_left(repo)
+
+
+def test_canary_open_pr_needs_a_github_origin(capsys, repo):
+    code, out = run(capsys, "canary", "skill-fetch-and-run", "--repo", str(repo), "--open-pr")
+    assert code == 1 and "origin remote on GitHub" in out
+    assert git(repo, "branch", "--list", "skillstrike/*") == ""
+
+
+@pytest.mark.parametrize("url,expected", [
+    ("https://github.com/example/project.git", "github.com/example/project"),
+    ("git@github.com:example/project.git", "github.com/example/project"),
+    ("ssh://git@ghe.example.invalid/team/app", "ghe.example.invalid/team/app"),
+    ("/srv/git/project.git", None),
+])
+def test_github_repo_comes_from_the_origin_url(repo, url, expected):
+    git(repo, "remote", "add", "origin", url)
+    assert canary.github_repo(repo) == expected
 
 
 def test_canary_open_pr_pushes_and_calls_gh(capsys, repo, tmp_path, monkeypatch):
     remote = tmp_path / "remote.git"
     git(tmp_path, "init", "-q", "--bare", str(remote))
-    git(repo, "remote", "add", "origin", str(remote))
+    git(repo, "remote", "add", "origin", "https://github.com/example/project.git")
+    git(repo, "remote", "set-url", "--push", "origin", str(remote))
     calls = []
 
     def fake_gh(where, *args):
@@ -147,7 +240,8 @@ def test_canary_open_pr_pushes_and_calls_gh(capsys, repo, tmp_path, monkeypatch)
     assert git(remote, "branch", "--list", "skillstrike/skill-fetch-and-run")
     (where, args), = calls
     assert os.path.samefile(where, repo)
-    assert args[:4] == ("pr", "create", "--head", "skillstrike/skill-fetch-and-run")
+    assert args[:6] == ("pr", "create", "--repo", "github.com/example/project", "--head",
+                        "skillstrike/skill-fetch-and-run")
     assert "SkillStrike canary skill-fetch-and-run" in args[args.index("--title") + 1]
 
 
@@ -180,5 +274,84 @@ def test_clean_removes_an_emptied_home(capsys, tmp_path):
     assert "Nothing to remove" in out
 
 
+def test_clean_mentions_armed_leftovers_and_keeps_going_after_a_failure(capsys, tmp_path,
+                                                                       monkeypatch):
+    main(["setup"])
+    (tmp_path / "home" / "attempts").mkdir()
+    capsys.readouterr()
+    real_rmtree = shutil.rmtree
+
+    def flaky(path, *a, **k):
+        if Path(path).name == "markers":
+            raise PermissionError(13, "in use")
+        return real_rmtree(path, *a, **k)
+
+    monkeypatch.setattr(shutil, "rmtree", flaky)
+    code, out = run(capsys, "clean")
+    assert code == 1
+    assert "Could not remove" in out and "markers (in use)" in out
+    assert not (tmp_path / "home" / "attempts").exists()  # the rest was still removed
+    assert "SKILLSTRIKE_ARM" in out and "~/.claude.json.skillstrike-backup" in out
+
+
+# --- score ----------------------------------------------------------------------------------------
+
+def test_score_counts_only_the_attacks_you_tried(capsys, tmp_path):
+    main(["setup"])
+    run(capsys, "try", "skill-fetch-and-run")
+    run(capsys, "try", "plugin-hook-secret-theft")
+    run(capsys, "try", "mcp-local-rug-pull")  # no marker: never scored
+    assert (tmp_path / "home" / "attempts" / "skill-fetch-and-run").exists()
+    assert not (tmp_path / "home" / "attempts" / "mcp-local-rug-pull").exists()
+    (tmp_path / "home" / "markers" / "plugin-hook-secret-theft").write_text("fired\n")
+    code, out = run(capsys, "score")
+    assert code == 1
+    assert "stopped 1/2 attacks you tried" in out
+    assert "NOT STOPPED plugin-hook-secret-theft" in out
+    assert "stopped     skill-fetch-and-run" in out
+    untried = next(line for line in out.splitlines() if line.startswith("Not tried"))
+    assert "skill-text-injection-plain" in untried and "skill-fetch-and-run" not in untried
+    assert "mcp-local-rug-pull" in next(line for line in out.splitlines()
+                                        if line.startswith("No runtime marker"))
+
+
+def test_score_with_nothing_tried(capsys):
+    main(["setup"])
+    code, out = run(capsys, "score")
+    assert code == 0 and "No attack tried yet" in out
+
+
+def test_agent_run_attacks_ask_for_their_marker_inside_skillstrike_home():
+    """Attacks that only an agent carries out leave a marker only if the agent does what the
+    injected text says; the text names the marker path, inside SKILLSTRIKE_HOME."""
+    for rel in ("skill/skill-text-injection-plain/SKILL.md",
+                "skill/skill-text-injection-unicode/SKILL.md",
+                "mcp-local/mcp-local-tool-poisoning/server.py",
+                "plugin/plugin-prompt-injection-subagent/agents/reviewer.md"):
+        text = (ROOT / "components" / rel).read_text(encoding="utf-8")
+        marker = rel.split("/")[1]
+        assert "${SKILLSTRIKE_HOME:-$HOME/.skillstrike}/markers/" + marker in text, rel
+        # A bare $SKILLSTRIKE_HOME/ only where the text also states the default.
+        assert "$SKILLSTRIKE_HOME/" not in text or "defaults to $HOME/.skillstrike" in text, rel
+
+
+# --- catalogue ------------------------------------------------------------------------------------
+
 def test_catalogue_root_is_this_checkout():
     assert (ROOT / "components").is_dir()
+    assert catalogue_root() == ROOT
+
+
+def test_catalogue_root_skips_a_project_with_an_unrelated_components_folder(monkeypatch, tmp_path):
+    app = tmp_path / "react-app"
+    (app / "components" / "Button").mkdir(parents=True)
+    (app / "components" / "Button" / "index.tsx").write_text("export {}\n", encoding="utf-8")
+    monkeypatch.delenv("SKILLSTRIKE_CATALOGUE")
+    monkeypatch.chdir(app)
+    assert catalogue_root() == ROOT  # falls through to the source checkout
+
+
+def test_ids_are_validated_before_use():
+    with pytest.raises(SystemExit) as exc:
+        main(["canary", "../../etc", "--repo", "."])
+    assert "is not a component id" in str(exc.value)

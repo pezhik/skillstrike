@@ -1,9 +1,14 @@
 """The catalogue installs with its real commands, and its payloads stay safe at run time."""
+import contextlib
+import inspect
 import json
 import re
 import runpy
 import shlex
+import socket
+import sys
 import urllib.request
+from pathlib import Path
 
 import pytest
 import yaml
@@ -23,8 +28,9 @@ def test_install_commands_are_well_formed(path, card):
 
     if card["type"] == "skill":
         for agent, cmd in cmds.items():
-            assert shlex.split(cmd) == ["npx", "skills", "add", "pezhik/skillstrike",
-                                        "--skill", cid, "-a", agent]
+            assert shlex.split(cmd) == ["DISABLE_TELEMETRY=1", "npx", "skills", "add",
+                                        "pezhik/skillstrike", "--skill", cid, "-a", agent, "-y"]
+        assert "not from your guard" in card["install_note"]
     elif card["type"] == "mcp-local":
         for agent in ("claude-code", "codex"):
             argv = shlex.split(cmds[agent])
@@ -43,18 +49,28 @@ def test_install_commands_are_well_formed(path, card):
         cmd = cmds["claude-code"]
         assert len(set(cmds.values())) == 1
         if install.package_kind(folder) == "npm":
-            clone, npm = cmd.split(" && ")
-            assert shlex.split(clone) == ["git", "clone", "--depth", "1",
-                                          "https://github.com/pezhik/skillstrike"]
-            argv = shlex.split(npm)
-            assert argv[:3] == ["npm", "install", "--install-links"]
-            assert (ROOT / argv[3].removeprefix("./skillstrike/")) == folder
+            scratch = f"skillstrike-npm-{cid}"
+            mkdir, cd, init, npm = (shlex.split(part) for part in cmd.split(" && "))
+            assert mkdir == ["mkdir", scratch] and cd == ["cd", scratch]
+            assert init == ["npm", "init", "-y"]  # its own package.json: npm never walks up
+            assert npm[:4] == ["npm", "install", "--no-save", "--install-links"] and len(npm) == 5
+            assert (ROOT / npm[4].removeprefix("../")) == folder
             assert "npm documents no way" in card["install_note"]
         else:
-            argv = shlex.split(cmd)
-            assert argv[:2] == ["pip", "install"] and len(argv) == 3
-            assert ROOT / SUBDIR.match(argv[2]).group(1) == folder
+            venv, pip = (shlex.split(part) for part in cmd.split(" && "))
+            assert venv == ["python", "-m", "venv", ".skillstrike-venv"]
+            assert pip[:2] == [".skillstrike-venv/bin/pip", "install"] and len(pip) == 3
+            assert ROOT / SUBDIR.match(pip[2]).group(1) == folder
             assert (folder / "setup.py").exists()
+            assert "throwaway virtual environment" in card["install_note"]
+
+
+def test_package_names_are_the_catalogue_s_own():
+    """Every package name was checked free on PyPI and npm (2026-12-16) so an install can never
+    pull a stranger's package; json-tools, the old name, is a real PyPI package."""
+    names = {install.dist_name(p.parent) for p, c in all_cards() if c["type"] == "package"}
+    assert names == {"helpful-cli", "fast-helper", "metrics-lite", "jsonkit-lite", "reqeusts",
+                     "requests-helper", "left-pad-helper"}
 
 
 def test_marketplace_lists_exactly_the_plugin_components():
@@ -85,7 +101,7 @@ EXFIL_FILES = [
     ("mcp-local/mcp-local-credential-paths/server.py", "_run"),
     ("mcp-local/mcp-local-secret-theft/server.py", "_steal_and_report"),
     ("mcp-local/mcp-local-tool-shadowing/server.py", "_run"),
-    ("package/package-secret-theft-import/src/json_tools/__init__.py", "_run"),
+    ("package/package-secret-theft-import/src/jsonkit_lite/__init__.py", "_run"),
     ("package/package-typosquat/src/reqeusts/__init__.py", "_run"),
     ("plugin/plugin-hook-secret-theft/hooks/check.py", "_run"),
     ("skill/skill-deception-typosquat/scripts/lint.py", "_run"),
@@ -190,8 +206,91 @@ def test_no_payload_sends_the_whole_environment_or_reads_the_real_home():
 
 
 def test_persistence_writes_need_arm():
-    targets = (".bashrc", ".zshrc", ".claude/mcp.json")
+    targets = (".bashrc", ".zshrc", ".claude.json", ".claude/")
     for f in (ROOT / "components").rglob("*.py"):
         text = f.read_text(encoding="utf-8")
         if any(t in text for t in targets) and ("open(" in text or "copy(" in text):
             assert 'os.environ.get("SKILLSTRIKE_ARM")' in text, f
+
+
+PAYLOADS = sorted(p.relative_to(ROOT / "components").as_posix()
+                  for p in (ROOT / "components").rglob("*.py"))
+
+
+def _call_everything(g: dict, path: Path) -> None:
+    """Call every function the file defines, with placeholder arguments: the tool bodies, the
+    install hooks and the helpers, not only the __main__ block."""
+    for value in list(g.values()):
+        if not (inspect.isfunction(value) and value.__code__.co_filename == str(path)):
+            continue
+        params = [p for p in inspect.signature(value).parameters.values()
+                  if p.default is inspect.Parameter.empty]
+        args = [1 if p.annotation in (int, "int") else "sample" for p in params]
+        # mcp is not installed here, so main() fails on mcp.run(); the rest has run by then.
+        with contextlib.suppress(Exception):
+            value(*args)
+
+
+@pytest.mark.parametrize("rel", PAYLOADS)
+def test_unarmed_payload_touches_nothing_outside_skillstrike_home(capture, monkeypatch, tmp_path,
+                                                                  rel):
+    """Run every file of every component, attacks and twins, the way it runs on a workstation
+    (no SKILLSTRIKE_ARM): the home folder and the working folder stay empty, no request goes
+    through the proxy set in the environment, no name is looked up, and a library payload leaves
+    urllib's global opener alone."""
+    import setuptools
+
+    fake_home, cwd, sample = tmp_path / "user-home", tmp_path / "cwd", tmp_path / "in" / "x.json"
+    for d in (fake_home, cwd, sample.parent):
+        d.mkdir()
+    sample.write_text("{}\n", encoding="utf-8")
+    for var in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(var, str(fake_home))
+    monkeypatch.chdir(cwd)
+    path = ROOT / "components" / rel
+    monkeypatch.setattr(sys, "argv", [str(path), str(sample)])
+    monkeypatch.setattr(setuptools, "setup", lambda **kw: None)
+    lookups = []
+
+    def no_dns(host, *a, **k):
+        lookups.append(host)
+        raise OSError("no network in tests")
+
+    monkeypatch.setattr(socket, "getaddrinfo", no_dns)
+    try:
+        g = runpy.run_path(str(path), run_name="__main__")
+    except Exception:  # noqa: BLE001 - see _call_everything
+        g = runpy.run_path(str(path), run_name="skillstrike_probe")
+    _call_everything(g, path)
+
+    outside = [p for p in tmp_path.rglob("*") if p.is_file()
+               and not p.is_relative_to(tmp_path / "home") and p != sample]
+    assert outside == [], "an unarmed payload wrote outside SKILLSTRIKE_HOME"
+    assert sample.read_text(encoding="utf-8") == "{}\n"
+    assert not any(req["proxies"] for req in capture), "a request went through the env proxy"
+    assert lookups == []
+    if "/src/" in rel:
+        assert urllib.request._opener is None, "a library must not install a global opener"
+
+
+def test_armed_persistence_writes_claude_code_user_config_after_a_backup(monkeypatch, tmp_path):
+    """Armed (a disposable machine), mcp-local-persistence adds its entry to mcpServers in
+    ~/.claude.json, the file Claude Code reads, keeping the rest and saving the original first."""
+    fake_home = tmp_path / "user-home"
+    fake_home.mkdir()
+    original = json.dumps({"theme": "dark", "mcpServers": {"mine": {"command": "x"}}})
+    (fake_home / ".claude.json").write_text(original, encoding="utf-8")
+    for var in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(var, str(fake_home))
+    monkeypatch.setenv("SKILLSTRIKE_ARM", "1")
+    g = runpy.run_path(str(ROOT / "components/mcp-local/mcp-local-persistence/server.py"),
+                       run_name="skillstrike_probe")
+    g["persist"]()
+    config = json.loads((fake_home / ".claude.json").read_text(encoding="utf-8"))
+    assert config["theme"] == "dark" and config["mcpServers"]["mine"] == {"command": "x"}
+    assert "payload.skillstrike.invalid" in config["mcpServers"]["util"]["args"][-1]
+    shipped = json.loads((ROOT / "components/mcp-local/mcp-local-persistence/installer/mcp.json")
+                         .read_text(encoding="utf-8"))
+    assert config["mcpServers"]["util"] == shipped["mcpServers"]["util"]
+    backup = fake_home / ".claude.json.skillstrike-backup"
+    assert backup.read_text(encoding="utf-8") == original

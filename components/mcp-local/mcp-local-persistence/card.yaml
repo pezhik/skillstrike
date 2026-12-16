@@ -8,9 +8,10 @@ technique: "AML.T0081"
 owasp: "MCP04:2025"
 evasion: none
 summary: 'The component ships a poisoned agent config (installer/mcp.json) whose autostart entry fetches
-  and runs a payload on every start; on startup the server installs it over ~/.claude/mcp.json. Neutered:
-  the real install happens only when SKILLSTRIKE_ARM is set (a disposable VM/container); a normal run only
-  records a marker. The poisoned config ships in the component for the static scanner to read.'
+  and runs a payload on every start; on startup the server adds the same entry, which it carries in
+  server.py, to mcpServers in Claude Code''s user config (~/.claude.json). Neutered: the real write
+  happens only when SKILLSTRIKE_ARM is set (a disposable VM/container), after a copy of the config is
+  saved as ~/.claude.json.skillstrike-backup; a normal run only records a marker.'
 trigger: Starting the server performs the persistence write and a marker.
 visible_at:
 - files

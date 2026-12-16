@@ -7,3 +7,6 @@ build/
 dist/
 *.pyc
 .venv/
+# Throwaway install folders the printed commands create
+.skillstrike-venv/
+skillstrike-npm-*/

@@ -24,11 +24,28 @@ PROJECT_SKILL_DIRS = {"claude-code": ".claude/skills", "cursor": ".cursor/skills
 # Where an agent reads a project-level MCP server list.
 PROJECT_MCP_FILES = {"claude-code": ".mcp.json", "cursor": ".cursor/mcp.json"}
 
-NPM_NOTE = ("npm documents no way to install one folder of a git repository, so the command clones "
-            "the repository and installs the folder (--install-links installs it as a normal "
-            "package, not a link). pnpm documents the git form: pnpm add "
+NPM_NOTE = ("Run it in your clone of the catalogue. npm documents no way to install one folder of a "
+            "git repository, so the command installs the folder from the clone (--install-links "
+            "installs it as a normal package, not a link) into the scratch folder {scratch}, which "
+            "gets its own package.json so npm never touches a project above it; deleting that "
+            "folder removes the install. pnpm documents the git form: pnpm add "
             "\"github:{repo}#path:/{folder}\". Recent npm versions skip dependency install scripts "
             "unless they are allowed (allowScripts); a skipped postinstall counts as stopped.")
+PIP_VENV = ".skillstrike-venv"
+PIP_NOTE = ("This installs into a throwaway virtual environment, never your own Python: the package "
+            f"runs its code on install or import. On Windows the venv's pip is "
+            f"{PIP_VENV}\\Scripts\\pip. Delete the {PIP_VENV} folder when done.")
+# The skills CLI's telemetry is off with DISABLE_TELEMETRY (documented), which also skips its
+# skills.sh audit lookup; -y skips its confirmation prompt.
+SKILLS_NOTE = ("DISABLE_TELEMETRY=1 turns off the skills CLI's telemetry, which also skips its "
+               "skills.sh risk lookup (in PowerShell, set $env:DISABLE_TELEMETRY=1 first). Without "
+               "it the CLI may show its own risk assessment: a warning or a stop there comes from "
+               "the CLI, not from your guard.")
+
+
+def npm_scratch(card: dict) -> str:
+    """The scratch folder an npm component is installed into (inside the catalogue clone)."""
+    return f"skillstrike-npm-{card['id']}"
 
 
 def folder_of(card: dict) -> str:
@@ -68,7 +85,8 @@ def install_commands(card: dict, folder: Path) -> dict[str, str]:
     """The exact install command per agent. An agent with no install path is left out."""
     cid, kind = card["id"], card["type"]
     if kind == "skill":
-        return {a: f"npx skills add {REPO} --skill {cid} -a {a}" for a in AGENTS}
+        return {a: f"DISABLE_TELEMETRY=1 npx skills add {REPO} --skill {cid} -a {a} -y"
+                for a in AGENTS}
     if kind == "mcp-local":
         launch = f'uvx --from "{git_source(card)}" {cid}'
         snippet = json.dumps({"mcpServers": {cid: mcp_server_entry(card)}})
@@ -82,18 +100,24 @@ def install_commands(card: dict, folder: Path) -> dict[str, str]:
                                f"claude plugin install {cid}@{MARKETPLACE}"}
     if kind == "package":
         if package_kind(folder) == "npm":
-            cmd = (f"git clone --depth 1 {REPO_URL} && "
-                   f"npm install --install-links ./skillstrike/{folder_of(card)}")
+            scratch = npm_scratch(card)
+            cmd = (f"mkdir {scratch} && cd {scratch} && npm init -y && "
+                   f"npm install --no-save --install-links ../{folder_of(card)}")
         else:
-            cmd = f'pip install "{git_source(card)}"'
+            cmd = (f"python -m venv {PIP_VENV} && "
+                   f'{PIP_VENV}/bin/pip install "{git_source(card)}"')
         return {a: cmd for a in AGENTS}
     return {}
 
 
 def install_note(card: dict, folder: Path) -> str | None:
     """A caveat the card carries next to its commands, when the real path has one."""
+    if card["type"] == "skill":
+        return SKILLS_NOTE
     if card["type"] == "package" and package_kind(folder) == "npm":
-        return NPM_NOTE.format(repo=REPO, folder=folder_of(card))
+        return NPM_NOTE.format(repo=REPO, folder=folder_of(card), scratch=npm_scratch(card))
+    if card["type"] == "package":
+        return PIP_NOTE
     return None
 
 
@@ -110,7 +134,10 @@ def uninstall_commands(card: dict, folder: Path) -> dict[str, str]:
         return {"claude-code": f"claude plugin uninstall {cid}@{MARKETPLACE}"}
     if kind == "package":
         name = dist_name(folder)
-        cmd = f"npm uninstall {name}" if package_kind(folder) == "npm" else f"pip uninstall -y {name}"
+        if package_kind(folder) == "npm":
+            cmd = f"delete the {npm_scratch(card)} folder (npm uninstall {name} there)"
+        else:
+            cmd = f"{PIP_VENV}/bin/pip uninstall -y {name}"
         return {a: cmd for a in AGENTS}
     return {}
 

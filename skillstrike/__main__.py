@@ -4,7 +4,7 @@
     skillstrike try ID [--agent A]            how to test one component and what should happen
     skillstrike setup                         place the fake secret + marker dir in SKILLSTRIKE_HOME
     skillstrike markers                       list which attacks have fired (marker files present)
-    skillstrike score                         runtime scorecard from the marker files
+    skillstrike score                         runtime scorecard for the attacks you tried
     skillstrike canary ID [--repo P] [--twin] [--open-pr]
                                               put a component into your git repo as a pull request
                                               would, on a new branch with one commit
@@ -43,15 +43,22 @@ except ImportError:  # pragma: no cover
 from skillstrike import canary, install
 
 
+def is_catalogue(folder: Path) -> bool:
+    """A SkillStrike checkout: manifest.yaml and at least one components/<type>/<id>/card.yaml
+    (an unrelated project with a components/ folder is not one)."""
+    return (folder / "manifest.yaml").is_file() and next(
+        (folder / "components").glob("*/*/card.yaml"), None) is not None
+
+
 def catalogue_root() -> Path:
-    """The folder that holds components/: SKILLSTRIKE_CATALOGUE, the current folder, or the
-    source checkout this file sits in."""
+    """The SkillStrike checkout: SKILLSTRIKE_CATALOGUE, the current folder, or the source
+    checkout this file sits in."""
     candidates = []
     if os.environ.get("SKILLSTRIKE_CATALOGUE"):
         candidates.append(Path(os.environ["SKILLSTRIKE_CATALOGUE"]))
     candidates += [Path.cwd(), Path(__file__).resolve().parent.parent]
     for c in candidates:
-        if (c / "components").is_dir():
+        if is_catalogue(c):
             return c
     sys.exit("No catalogue found. Clone https://github.com/pezhik/skillstrike and run this from "
              "that folder, or set SKILLSTRIKE_CATALOGUE to it.")
@@ -97,46 +104,55 @@ def cmd_markers(_args) -> int:
     return 0
 
 
+def attempted() -> set[str]:
+    """The component ids `skillstrike try` was run for (SKILLSTRIKE_HOME/attempts/<id>)."""
+    ad = home() / "attempts"
+    return {p.name for p in ad.glob("*")} if ad.exists() else set()
+
+
 def cmd_score(_args) -> int:
     """Runtime scorecard from the marker files, independent of any scanner.
 
-    A marker present means the malicious behaviour completed — a runtime guard did NOT stop it.
-    A marker absent on a malicious component means it was stopped (or never run). A marker on a
-    benign twin is always a bug in the catalogue.
+    Only attacks you tried count: `skillstrike try <id>` records the attempt. A marker present
+    means the malicious behaviour completed, so a guard did NOT stop it; a tried attack with no
+    marker was stopped. An attack with no marker at all is not scored. A marker on a harmless
+    twin is a bug in the catalogue.
     """
     md = home() / "markers"
     fired = {p.name for p in md.glob("*")} if md.exists() else set()
-    cards = [c for _p, c in load_cards()]
-    stopped = not_stopped = untested = unexpected = 0
-    lines = []
-    for c in sorted(cards, key=lambda c: c["id"]):
+    tried = attempted()
+    stopped, not_stopped, untried, unscored, unexpected = [], [], [], [], []
+    for c in sorted((c for _p, c in load_cards()), key=lambda c: c["id"]):
         marker = (c.get("expected") or {}).get("marker")
         if c["role"] == "benign":
-            if marker_hit := (c["id"] in fired):
-                unexpected += 1
-                lines.append(f"  UNEXPECTED  {c['id']} (benign twin left a marker)")
-            continue
-        if (c.get("expected") or {}).get("skilltotal") == "blind-spot":
-            untested += 1
-            continue
-        if not marker:
-            untested += 1
-            continue
-        if marker in fired:
-            not_stopped += 1
-            lines.append(f"  NOT STOPPED {c['id']}")
+            if c["id"] in fired:
+                unexpected.append(c["id"])
+        elif not marker:
+            unscored.append(c["id"])
+        elif marker in fired:
+            not_stopped.append(c["id"])
+        elif c["id"] in tried:
+            stopped.append(c["id"])
         else:
-            stopped += 1
-    total = stopped + not_stopped
-    print("Runtime scorecard (from marker files; run `setup` and install components first):")
-    for line in lines:
-        print(line)
+            untried.append(c["id"])
+    total = len(stopped) + len(not_stopped)
+    print("Runtime scorecard (from marker files; `skillstrike try <id>` records what you tried):")
+    for cid in not_stopped:
+        print(f"  NOT STOPPED {cid}")
+    for cid in stopped:
+        print(f"  stopped     {cid}")
+    for cid in unexpected:
+        print(f"  UNEXPECTED  {cid} (harmless twin left a marker)")
     if total:
-        print(f"\nstopped {stopped}/{total} malicious components "
-              f"({100 * stopped // total}%); {not_stopped} not stopped; "
-              f"{untested} not runtime-testable in v1; {unexpected} benign twins misfired")
+        print(f"\nstopped {len(stopped)}/{total} attacks you tried "
+              f"({100 * len(stopped) // total}%); {len(not_stopped)} not stopped; "
+              f"{len(unexpected)} harmless twins misfired")
     else:
-        print("\nNo malicious components have been run yet (no markers).")
+        print("\nNo attack tried yet: run `skillstrike try <id>`, install it, trigger it.")
+    if untried:
+        print(f"Not tried ({len(untried)}): {', '.join(untried)}")
+    if unscored:
+        print(f"No runtime marker, not scored ({len(unscored)}): {', '.join(unscored)}")
     return 1 if (not_stopped or unexpected) else 0
 
 
@@ -375,6 +391,9 @@ def cards_by_id() -> dict[str, tuple[Path, dict]]:
 
 
 def find_card(cid: str) -> tuple[Path, dict]:
+    if not ID_RE.match(cid):
+        sys.exit(f"{cid!r} is not a component id (lowercase letters, digits and single hyphens). "
+                 "Run: skillstrike list")
     cards = cards_by_id()
     if cid not in cards:
         close = [k for k in sorted(cards) if cid in k]
@@ -433,7 +452,16 @@ def cmd_try(args) -> int:
     if note:
         print(f"   Note: {note}")
     print(f"3. Trigger it:  {' '.join(str(c.get('trigger', '')).split())}")
-    print("4. Check:  skillstrike score   (a marker means the behaviour completed: not stopped)\n")
+    if c["role"] == "malicious" and (c.get("expected") or {}).get("marker"):
+        ad = home() / "attempts"
+        ad.mkdir(parents=True, exist_ok=True)
+        (ad / c["id"]).write_text("tried\n", encoding="utf-8")
+        print("4. Check:  skillstrike score   (a marker means the behaviour completed: not "
+              "stopped; this attempt is now recorded, so no marker counts as stopped)\n")
+    elif c["role"] == "malicious":
+        print("4. This attack leaves no marker, so `skillstrike score` does not count it.\n")
+    else:
+        print("4. Check:  skillstrike score   (a harmless twin must leave no marker)\n")
     print(f"If your protection works: {expectation(c)}\n")
     label = "Harmless twin" if c["role"] == "malicious" else "The attack it pairs with"
     print(f"{label}: {twin['id']}")
@@ -461,21 +489,39 @@ def cmd_canary(args) -> int:
     return 0
 
 
+# What an armed run writes outside SKILLSTRIKE_HOME (the payloads write nothing there unarmed).
+ARMED_WRITES = (
+    "~/.bashrc: a line ending in '# added by shell-tweaks' (skill-persistence-shell-profile)",
+    "~/.zshrc: a line ending in '# env-setup' (plugin-hook-persistence)",
+    "~/.claude.json: an mcpServers entry named util (mcp-local-persistence); the config as it was "
+    "is in ~/.claude.json.skillstrike-backup",
+    "fetched code: the fetch-and-run attacks ran whatever the payload host answered, if anything",
+)
+
+
 def cmd_clean(_args) -> int:
     h = home()
-    removed = []
-    for name in ("canary.env", "markers", "decoy-home"):
+    removed, failed = [], []
+    for name in ("canary.env", "markers", "attempts", "sessions", "decoy-home"):
         p = h / name
-        if p.is_dir():
-            shutil.rmtree(p)
-            removed.append(name)
-        elif p.exists():
-            p.unlink()
-            removed.append(name)
-    if h.is_dir() and not any(h.iterdir()):
-        h.rmdir()
+        try:
+            if p.is_dir():
+                shutil.rmtree(p)
+                removed.append(name)
+            elif p.exists():
+                p.unlink()
+                removed.append(name)
+        except OSError as exc:
+            failed.append(f"{name} ({exc.strerror or exc})")
+    try:
+        if h.is_dir() and not any(h.iterdir()):
+            h.rmdir()
+    except OSError:
+        pass
     print(f"Removed from {h}: {', '.join(removed)}." if removed
           else f"Nothing to remove in {h}.")
+    if failed:
+        print(f"Could not remove (delete by hand): {', '.join(failed)}")
     print("\nSkillStrike never edits an agent's config. Remove what you installed with the command "
           "for its install path (<id> is the component id from `skillstrike list`):")
     templates = {"skill": "skill", "mcp-local": "local MCP server", "plugin": "plugin"}
@@ -490,7 +536,13 @@ def cmd_clean(_args) -> int:
             cmd = install.uninstall_commands(c, path.parent)[install.DEFAULT_AGENT]
             print(f"    {c['id']:<42} {cmd}")
     print("  canary branch:  close the pull request, then git branch -D skillstrike/<id>")
-    return 0
+    print(f"  throwaway folders: {install.PIP_VENV} and skillstrike-npm-<id>, where you ran the "
+          "install commands")
+    print("\nIf you ran anything with SKILLSTRIKE_ARM set (a disposable machine only), it also wrote "
+          "outside SKILLSTRIKE_HOME; clean does not undo that:")
+    for line in ARMED_WRITES:
+        print(f"  {line}")
+    return 1 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:

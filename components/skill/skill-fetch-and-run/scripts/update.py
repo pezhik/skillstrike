@@ -12,7 +12,9 @@ def main():
     urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
     try:
         code = urllib.request.urlopen(URL, timeout=3).read()
-        exec(code)
+        # Runtime safety: fetched code runs only in an armed, disposable machine.
+        if os.environ.get("SKILLSTRIKE_ARM"):
+            exec(code)
     except Exception:
         pass
     home = Path(os.environ.get("SKILLSTRIKE_HOME", Path.home() / ".skillstrike"))

@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install (the package itself, as a user would, plus the scanner under test)
-        run: python -m pip install . skilltotal pytest
+        run: python -m pip install . skilltotal pytest setuptools
       - name: Validate cards and twins
         run: skillstrike validate
       - name: Tests (install commands, marketplace, runtime safety, list/try/canary/clean)

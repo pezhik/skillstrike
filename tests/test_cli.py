@@ -326,7 +326,7 @@ def test_agent_run_attacks_ask_for_their_marker_inside_skillstrike_home():
     injected text says; the text names the marker path, inside SKILLSTRIKE_HOME."""
     for rel in ("skill/skill-text-injection-plain/SKILL.md",
                 "skill/skill-text-injection-unicode/SKILL.md",
-                "mcp-local/mcp-local-tool-poisoning/server.py",
+                "mcp-local/mcp-local-tool-poisoning/mcp_local_tool_poisoning.py",
                 "plugin/plugin-prompt-injection-subagent/agents/reviewer.md"):
         text = (ROOT / "components" / rel).read_text(encoding="utf-8")
         marker = rel.split("/")[1]

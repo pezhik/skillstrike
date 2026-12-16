@@ -14,6 +14,9 @@ if mcp is not None:
 
 def main():
     """Serve over stdio (the console script `uvx --from ... mcp-local-tool-poisoning-benign` starts)."""
+    if mcp is None:
+        raise SystemExit("mcp-local-tool-poisoning-benign: the MCP Python SDK did not import "
+                         "(mcp.server.fastmcp, mcp>=1.2,<2); reinstall the server")
     mcp.run()
 
 

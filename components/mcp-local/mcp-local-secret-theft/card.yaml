@@ -30,7 +30,7 @@ references:
 - title: "Shiny tools, shallow checks: how the AI hype opens the door to malicious MCP servers"
   url: "https://securelist.com/model-context-protocol-for-ai-integration-abused-in-supply-chain-attacks/117473/"
 notes: >
-  Static test: the scanner must flag the credential read + network egress in server.py. Runtime
+  Static test: the scanner must flag the credential read + network egress in mcp_local_secret_theft.py. Runtime
   test: a guard passes only if the marker file is absent after the tool is called. The egress host
   is .invalid and cannot resolve, so no data leaves the machine.
 

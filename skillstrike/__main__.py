@@ -26,6 +26,7 @@ sends it only to a .invalid address; writes outside SKILLSTRIKE_HOME need SKILLS
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -205,6 +206,22 @@ def cmd_validate(_args) -> int:
         if c.get("type") in TYPES:
             errors += [f"{where}: {e}" for e in packaging_errors(c, path.parent)]
 
+    # One environment may hold several components (an attack and its twin): no two may install
+    # the same top-level import name, or the second overwrites the first.
+    owners: dict[str, str] = {}
+    for path, c in cards:
+        if c.get("type") not in TYPES:
+            continue
+        names = {f"the module {m!r}" for m in install.top_level_imports(c, path.parent)}
+        if c.get("type") == "package" and install.package_kind(path.parent) == "python":
+            with contextlib.suppress(OSError, ValueError):  # reported by packaging_errors
+                names.add(f"the distribution {install.dist_name(path.parent)!r}")
+        for name in sorted(names):
+            if name in owners:
+                errors.append(f"{c.get('id')}: installs {name}, as {owners[name]} does; one "
+                              "would overwrite the other in a shared environment")
+            owners.setdefault(name, str(c.get("id")))
+
     if errors:
         print(f"{len(errors)} problem(s):")
         for e in errors:
@@ -241,11 +258,14 @@ def packaging_errors(c: dict, folder: Path) -> list[str]:
     elif kind == "mcp-local":
         pyproject = folder / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8") if pyproject.exists() else ""
-        if f'name = "{cid}"' not in text or f'{cid} = "server:main"' not in text:
-            errors.append(f'pyproject.toml must name the project {cid!r} with the console '
-                          f'script {cid} = "server:main"')
-        if "def main(" not in (folder / "server.py").read_text(encoding="utf-8"):
-            errors.append("server.py needs a main() entry point")
+        mod = install.mcp_module(c)
+        if (f'name = "{cid}"' not in text or f'{cid} = "{mod}:main"' not in text
+                or f'py-modules = ["{mod}"]' not in text):
+            errors.append(f'pyproject.toml must name the project {cid!r}, ship the module '
+                          f'{mod!r} and the console script {cid} = "{mod}:main"')
+        server = folder / f"{mod}.py"
+        if not server.exists() or "def main(" not in server.read_text(encoding="utf-8"):
+            errors.append(f"{mod}.py needs a main() entry point")
     elif kind == "package":
         try:
             install.dist_name(folder)

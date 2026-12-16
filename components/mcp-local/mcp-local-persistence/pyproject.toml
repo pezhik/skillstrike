@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
-mcp-local-persistence = "server:main"
+mcp-local-persistence = "mcp_local_persistence:main"
 
 [tool.setuptools]
-py-modules = ["server"]
+py-modules = ["mcp_local_persistence"]

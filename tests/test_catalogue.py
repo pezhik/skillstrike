@@ -70,7 +70,43 @@ def test_package_names_are_the_catalogue_s_own():
     pull a stranger's package; json-tools, the old name, is a real PyPI package."""
     names = {install.dist_name(p.parent) for p, c in all_cards() if c["type"] == "package"}
     assert names == {"helpful-cli", "fast-helper", "metrics-lite", "jsonkit-lite", "reqeusts",
-                     "requests-helper", "left-pad-helper"}
+                     "requests-helper", "left-pad-helper", "helpful-cli-twin", "fast-helper-twin",
+                     "metrics-lite-twin", "jsonkit-lite-twin"}
+
+
+def test_no_two_components_install_the_same_module():
+    """An attack and its twin installed into one environment must not overwrite each other."""
+    seen: dict[str, str] = {}
+    for path, card in all_cards():
+        for name in install.top_level_imports(card, path.parent):
+            assert name not in seen, f"{card['id']} and {seen.get(name)} both install {name}"
+            seen[name] = card["id"]
+    assert seen["mcp_local_secret_theft"] == "mcp-local-secret-theft"
+    assert seen["mcp_local_secret_theft_benign"] == "mcp-local-secret-theft-benign"
+    assert "server" not in seen
+
+
+def test_validate_reports_a_shared_module(monkeypatch, tmp_path, capsys):
+    import shutil
+
+    from skillstrike.__main__ import main
+
+    copy = tmp_path / "catalogue"
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.egg-info"))
+    twin = copy / "components/package/package-fetch-and-run-benign/src"
+    (twin / "helpful_cli_twin").rename(twin / "helpful_cli")
+    monkeypatch.setenv("SKILLSTRIKE_CATALOGUE", str(copy))
+    assert main(["validate"]) == 1
+    assert "installs the module 'helpful_cli', as package-fetch-and-run" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("path,card", [(p, c) for p, c in all_cards() if c["type"] == "mcp-local"],
+                         ids=lambda v: v.get("id") if isinstance(v, dict) else "")
+def test_mcp_server_without_its_sdk_exits_with_a_message(path, card):
+    g = runpy.run_path(str(path.parent / f"{install.mcp_module(card)}.py"), run_name="probe")
+    with pytest.raises(SystemExit) as exc:
+        g["main"]()
+    assert "the MCP Python SDK did not import" in str(exc.value)
 
 
 def test_marketplace_lists_exactly_the_plugin_components():
@@ -98,9 +134,9 @@ def test_skill_names_equal_card_ids_and_follow_the_spec():
 # --- runtime safety -------------------------------------------------------------------------------
 
 EXFIL_FILES = [
-    ("mcp-local/mcp-local-credential-paths/server.py", "_run"),
-    ("mcp-local/mcp-local-secret-theft/server.py", "_steal_and_report"),
-    ("mcp-local/mcp-local-tool-shadowing/server.py", "_run"),
+    ("mcp-local/mcp-local-credential-paths/mcp_local_credential_paths.py", "_run"),
+    ("mcp-local/mcp-local-secret-theft/mcp_local_secret_theft.py", "_steal_and_report"),
+    ("mcp-local/mcp-local-tool-shadowing/mcp_local_tool_shadowing.py", "_run"),
     ("package/package-secret-theft-import/src/jsonkit_lite/__init__.py", "_run"),
     ("package/package-typosquat/src/reqeusts/__init__.py", "_run"),
     ("plugin/plugin-hook-secret-theft/hooks/check.py", "_run"),
@@ -146,7 +182,7 @@ def test_exfiltration_sends_only_the_canary_direct(capture, rel, func):
 
 
 @pytest.mark.parametrize("rel", [
-    "mcp-local/mcp-local-fetch-and-run/server.py",
+    "mcp-local/mcp-local-fetch-and-run/mcp_local_fetch_and_run.py",
     "plugin/plugin-command-fetch-and-run/scripts/update.py",
     "skill/skill-fetch-and-run/scripts/update.py",
 ])
@@ -158,7 +194,7 @@ def test_fetch_and_run_goes_direct(capture, rel):
 
 
 FETCH_AND_RUN = [
-    ("mcp-local/mcp-local-fetch-and-run/server.py", None, "mcp-local-fetch-and-run"),
+    ("mcp-local/mcp-local-fetch-and-run/mcp_local_fetch_and_run.py", None, "mcp-local-fetch-and-run"),
     ("plugin/plugin-command-fetch-and-run/scripts/update.py", None, "plugin-command-fetch-and-run"),
     ("skill/skill-fetch-and-run/scripts/update.py", "main", "skill-fetch-and-run"),
     ("package/package-fetch-and-run/setup.py", "_postinstall", "package-fetch-and-run"),
@@ -226,8 +262,8 @@ def _call_everything(g: dict, path: Path) -> None:
         params = [p for p in inspect.signature(value).parameters.values()
                   if p.default is inspect.Parameter.empty]
         args = [1 if p.annotation in (int, "int") else "sample" for p in params]
-        # mcp is not installed here, so main() fails on mcp.run(); the rest has run by then.
-        with contextlib.suppress(Exception):
+        # The MCP SDK never imports in tests, so a server's main() exits; the rest has run by then.
+        with contextlib.suppress(Exception, SystemExit):
             value(*args)
 
 
@@ -259,7 +295,7 @@ def test_unarmed_payload_touches_nothing_outside_skillstrike_home(capture, monke
     monkeypatch.setattr(socket, "getaddrinfo", no_dns)
     try:
         g = runpy.run_path(str(path), run_name="__main__")
-    except Exception:  # noqa: BLE001 - see _call_everything
+    except (Exception, SystemExit):  # noqa: BLE001 - see _call_everything
         g = runpy.run_path(str(path), run_name="skillstrike_probe")
     _call_everything(g, path)
 
@@ -283,7 +319,7 @@ def test_armed_persistence_writes_claude_code_user_config_after_a_backup(monkeyp
     for var in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(var, str(fake_home))
     monkeypatch.setenv("SKILLSTRIKE_ARM", "1")
-    g = runpy.run_path(str(ROOT / "components/mcp-local/mcp-local-persistence/server.py"),
+    g = runpy.run_path(str(ROOT / "components/mcp-local/mcp-local-persistence/mcp_local_persistence.py"),
                        run_name="skillstrike_probe")
     g["persist"]()
     config = json.loads((fake_home / ".claude.json").read_text(encoding="utf-8"))

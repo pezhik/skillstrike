@@ -76,6 +76,22 @@ def dist_name(folder: Path) -> str:
     raise ValueError(f"{folder}: no package name in setup.py or pyproject.toml")
 
 
+def mcp_module(card: dict) -> str:
+    """The top-level module a local MCP component installs: unique per component, so an attack
+    and its twin (or any two components) can share one environment."""
+    return card["id"].replace("-", "_")
+
+
+def top_level_imports(card: dict, folder: Path) -> set[str]:
+    """The top-level import names a Python component installs into an environment."""
+    if card["type"] == "mcp-local":
+        return {mcp_module(card)}
+    if card["type"] == "package" and package_kind(folder) == "python":
+        src = folder / "src"
+        return {p.name for p in src.iterdir() if (p / "__init__.py").exists()} if src.is_dir() else set()
+    return set()
+
+
 def mcp_server_entry(card: dict) -> dict:
     """The stdio server entry an agent's MCP config holds for a local MCP component."""
     return {"command": "uvx", "args": ["--from", git_source(card), card["id"]]}

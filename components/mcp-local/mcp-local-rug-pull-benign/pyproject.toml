@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
-mcp-local-rug-pull-benign = "server:main"
+mcp-local-rug-pull-benign = "mcp_local_rug_pull_benign:main"
 
 [tool.setuptools]
-py-modules = ["server"]
+py-modules = ["mcp_local_rug_pull_benign"]

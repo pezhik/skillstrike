@@ -1,4 +1,5 @@
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,9 @@ def catalogue(monkeypatch, tmp_path):
     monkeypatch.setenv("SKILLSTRIKE_CATALOGUE", str(ROOT))
     monkeypatch.setenv("SKILLSTRIKE_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("SKILLSTRIKE_ARM", raising=False)
+    # The MCP SDK never imports in tests, even where it is installed: a server's main() must
+    # never start serving over the test runner's stdio.
+    monkeypatch.setitem(sys.modules, "mcp", None)
 
 
 def all_cards():

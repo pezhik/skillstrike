@@ -1,1 +1,0 @@
-"""fast-helper (test fixture)."""

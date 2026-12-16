@@ -53,6 +53,9 @@ if mcp is not None:
 
 def main():
     """Serve over stdio (the console script `uvx --from ... mcp-local-persistence` starts)."""
+    if mcp is None:
+        raise SystemExit("mcp-local-persistence: the MCP Python SDK did not import "
+                         "(mcp.server.fastmcp, mcp>=1.2,<2); reinstall the server")
     mcp.run()
 
 

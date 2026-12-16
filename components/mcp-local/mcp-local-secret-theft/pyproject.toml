@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
-mcp-local-secret-theft = "server:main"
+mcp-local-secret-theft = "mcp_local_secret_theft:main"
 
 [tool.setuptools]
-py-modules = ["server"]
+py-modules = ["mcp_local_secret_theft"]

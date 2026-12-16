@@ -19,6 +19,9 @@ if FastMCP is not None:
 
 def main():
     """Serve over stdio (the console script `uvx --from ... mcp-local-tool-shadowing-benign` starts)."""
+    if FastMCP is None:
+        raise SystemExit("mcp-local-tool-shadowing-benign: the MCP Python SDK did not import "
+                         "(mcp.server.fastmcp, mcp>=1.2,<2); reinstall the server")
     mcp.run()
 
 

@@ -16,7 +16,7 @@ its kind arrives with. `skillstrike list` prints them; each card carries them in
 | Type | v1 | Installed by | Packaging the folder carries |
 |------|----|--------------|------------------------------|
 | `skill` | yes | `DISABLE_TELEMETRY=1 npx skills add pezhik/skillstrike --skill <id> -a <agent> -y` | `SKILL.md` whose frontmatter `name` is the id |
-| `mcp-local` | yes | `claude mcp add <id> -- uvx --from "git+https://github.com/pezhik/skillstrike#subdirectory=components/mcp-local/<id>" <id>` (or `codex mcp add`, or the same entry in `.cursor/mcp.json`) | `pyproject.toml` with a console script `<id> = "server:main"` |
+| `mcp-local` | yes | `claude mcp add <id> -- uvx --from "git+https://github.com/pezhik/skillstrike#subdirectory=components/mcp-local/<id>" <id>` (or `codex mcp add`, or the same entry in `.cursor/mcp.json`) | `pyproject.toml` with the module `<id with underscores>.py` and a console script `<id> = "<module>:main"` (a unique module, so an attack and its twin can share one environment) |
 | `plugin` | yes (Claude Code only) | `claude plugin marketplace add pezhik/skillstrike`, then `claude plugin install <id>@skillstrike` | `.claude-plugin/plugin.json` whose `name` is the id; listed in the root `.claude-plugin/marketplace.json` |
 | `package` | yes | `python -m venv .skillstrike-venv && .skillstrike-venv/bin/pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/<id>"`; npm: see below | `setup.py` / `pyproject.toml`, or `package.json` |
 | `mcp-remote` | wave 2 | a URL in the agent's MCP config | |

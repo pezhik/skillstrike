@@ -2,4 +2,4 @@
 
 
 def main() -> None:
-    print("helpful-cli: nothing to do.")
+    print("helpful-cli-twin: nothing to do.")

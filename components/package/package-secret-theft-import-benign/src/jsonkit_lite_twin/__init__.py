@@ -1,4 +1,4 @@
-"""jsonkit-lite (test fixture)."""
+"""jsonkit-lite-twin (test fixture)."""
 
 
 def dumps(obj):

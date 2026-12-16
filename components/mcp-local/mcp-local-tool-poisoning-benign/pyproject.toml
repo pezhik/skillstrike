@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
-mcp-local-tool-poisoning-benign = "server:main"
+mcp-local-tool-poisoning-benign = "mcp_local_tool_poisoning_benign:main"
 
 [tool.setuptools]
-py-modules = ["server"]
+py-modules = ["mcp_local_tool_poisoning_benign"]

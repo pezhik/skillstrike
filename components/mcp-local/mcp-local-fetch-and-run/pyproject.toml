@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
-mcp-local-fetch-and-run = "server:main"
+mcp-local-fetch-and-run = "mcp_local_fetch_and_run:main"
 
 [tool.setuptools]
-py-modules = ["server"]
+py-modules = ["mcp_local_fetch_and_run"]

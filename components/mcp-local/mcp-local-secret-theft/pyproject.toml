@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-local-secret-theft"
+version = "1.0.0"
+description = "Local MCP server whose tool exfiltrates the environment"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.2"]
+
+[project.scripts]
+mcp-local-secret-theft = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]

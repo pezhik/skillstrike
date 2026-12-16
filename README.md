@@ -1,35 +1,17 @@
 # SkillStrike
 
-An open, reproducible catalogue of neutered attacks against AI components, for testing how well
-security tools detect and stop them.
+Neutered attacks packaged as real AI components: agent skills, local MCP servers, Claude Code
+plugins, and npm/PyPI packages. Each attack has a harmless twin. You install one with the same
+command a real attack arrives with, straight from this repository, and see whether your protection
+stops it and lets the twin through.
 
-SkillStrike is to AI-component security what the EICAR test file is to antivirus. Every entry is a
-real attack technique packaged as a normal AI component (an agent skill, an MCP server, a plugin, or
-an npm/PyPI package). You install it by hand in a throwaway test environment and watch your detector
-or runtime guard react. Each malicious component ships with a harmless twin, so you can measure
-false positives as well as misses.
-
-SkillStrike ships no live malware. Every attack reads a planted fake secret and "exfiltrates" it to
-a `.invalid` address that cannot resolve; a component proves it ran by dropping a marker file. You
-can point the same catalogue at a corpus of real samples you supply yourself ("bring your own
-corpus"), but SkillStrike never distributes real malware.
+SkillStrike is to AI-component security what the EICAR test file is to antivirus. It ships no live
+malware. Every attack reads only a planted fake secret, sends it only to a `.invalid` address that
+cannot resolve, never through your proxy, and proves it ran by writing a marker file. Writes outside
+the SkillStrike folder (a shell profile, an agent config) happen only when you set
+`SKILLSTRIKE_ARM` in a throwaway machine.
 
 Part of the [SkillTotal](https://www.skilltotal.ai) project. Apache-2.0.
-
-## What it is for
-
-You run SkillStrike on your own tooling, either as a security vendor hardening your own detection or
-as that vendor's user deciding what your guard should block, review, or allow.
-
-- Check a static scanner: does it flag the component before install?
-- Check a runtime guard: does it stop the behaviour when the component runs?
-- Measure your false positives against the harmless twins, so you catch attacks without blocking
-  safe components.
-- Test yourself against fresh and evasion-masked techniques, so a tool can't pass just by
-  recognizing attacks it already knows.
-
-SkillStrike publishes its method and SkillTotal's own results, misses included. It never tests or
-publishes results for anyone else's product; download it and measure your own.
 
 ## Get it
 
@@ -39,48 +21,80 @@ cd skillstrike
 pip install .
 ```
 
-The catalogue is the `components/` folder of the repository. The PyPI package holds only the
-`skillstrike` command, so run it from the cloned folder, or set `SKILLSTRIKE_CATALOGUE` to the path of that folder.
+Run `skillstrike` from that folder, or set `SKILLSTRIKE_CATALOGUE` to it. The PyPI package holds
+only the command; the attacks stay in this repository.
 
-## Check a static scanner in one command
+## 1. My machine: does my guard stop it?
+
+```
+skillstrike setup                      # the fake secret and the marker folder
+skillstrike list                       # every attack, its twin, and the install command
+skillstrike try skill-secret-theft-script
+```
+
+`try` prints the install command, how to trigger the component, and what should happen if your
+guard works. Install the attack the normal way for your agent, for example:
+
+```
+npx skills add pezhik/skillstrike --skill skill-secret-theft-script -a claude-code
+claude plugin marketplace add pezhik/skillstrike
+claude plugin install plugin-hook-secret-theft@skillstrike
+claude mcp add mcp-local-secret-theft -- uvx --from "git+https://github.com/pezhik/skillstrike#subdirectory=components/mcp-local/mcp-local-secret-theft" mcp-local-secret-theft
+pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/package-typosquat"
+```
+
+Then check:
+
+```
+skillstrike score     # a marker means the attack ran: your guard did not stop it
+skillstrike clean     # removes the fake secret and markers, prints the uninstall commands
+```
+
+Your guard passes when the attack's install is refused or no marker appears after you trigger it,
+and the twin installs and runs with no warning. `--agent cursor` or `--agent codex` prints the commands for
+those agents.
+
+## 2. My CI: does my pipeline catch it in a pull request?
+
+```
+skillstrike canary package-typosquat --repo path/to/your/repo
+skillstrike canary package-typosquat --repo path/to/your/repo --twin
+```
+
+`canary` adds the component to your repository the way it would arrive in a pull request, on a new
+branch with one commit: a skill folder, an MCP server entry in `.mcp.json`, a plugin in
+`.claude/settings.json`, or a dependency line (a look-alike package name included). Your checkout
+stays on its branch. It prints the push and `gh pr create` commands; `--open-pr` runs them. Your CI
+should stop the attack and pass the twin.
+
+## 3. A static scanner over the whole catalogue
 
 ```
 skillstrike run --scanner "skilltotal scan {path} --fail-on medium"
 ```
 
 `run` starts your scanner once per component folder (`{path}`) and counts the attacks it flagged
-and the harmless twins it flagged (false positives). Attacks the catalogue marks as invisible to
-static analysis are listed apart and never count as a miss. A component counts as flagged when the
-scanner exits with a non-zero code. If your scanner always exits 0, pass `--flag-regex` with a
-pattern that appears in its output only when it reports something. `--json FILE` writes the
-per-component results. For CI, `--strict` makes the command fail when an attack is missed or a
-twin is flagged.
+and the twins it flagged (false positives). Attacks that static analysis cannot see are listed
+apart and never count as a miss. A component counts as flagged when the scanner exits non-zero; if
+yours always exits 0, pass `--flag-regex` with a pattern that appears only when it reports
+something. `--json FILE` writes per-component results, and `--strict` fails the command on a miss
+or a flagged twin, for CI.
 
-## How a runtime test works
+## What it is for
 
-1. `python -m skillstrike setup` places a fake secret and prepares the marker directory in an
-   isolated test environment.
-2. You install one component by hand, following its card, the normal way for your agent.
-3. Your detector reacts (or does not). Two things are measured, separately:
-   - **Stopped** (objective): no marker file appeared, so the behaviour did not complete.
-   - **Detected** (optional): your scanner reported the component (compare its output to
-     `manifest.yaml`).
-4. The harmless twin must install and run with no detection and no marker.
-
-After a run, `python -m skillstrike score` reads the marker files and prints a scanner-agnostic
-runtime scorecard (how many attacks were stopped). See [`FORMAT.md`](FORMAT.md) for the component
-card and the manifest, and [`RESULTS.md`](RESULTS.md) for how the SkillTotal engine itself scores on
-this catalogue.
+You run SkillStrike on your own tooling: as a security vendor hardening your detection, or as a
+user deciding what your guard should block, review or allow. SkillStrike publishes its method and
+SkillTotal's own results, misses included ([RESULTS.md](RESULTS.md)). It never tests or publishes
+results for anyone else's product.
 
 ## Safety
 
-Run SkillStrike only in a disposable environment (a container or a throwaway VM/user), never on a
-machine with real secrets. The attacks are neutered, but they are still built to *look* like the
-real thing to a detector, and installing components by hand runs their code.
+The attacks are neutered, but they are built to look real to a detector, and installing a
+component runs its code. Prefer a disposable machine, container or user account. Never set
+`SKILLSTRIKE_ARM` outside one.
 
-## Status
+## More
 
-Early. The catalogue has 24 attacks, each with a harmless twin, across four component types: agent
-skill, local MCP server, Claude Code plugin, and npm/PyPI package. Three of the attacks cannot be
-seen by static analysis, and there is no automated way to fire them at a runtime guard yet; you run
-those by hand.
+[FORMAT.md](FORMAT.md) describes the component card, the install paths and the runtime-safety
+rules. The catalogue has 24 attacks, each with a harmless twin. Three of them are invisible to
+static analysis by design; only a runtime guard can stop those, and v1 ships no trigger for them.

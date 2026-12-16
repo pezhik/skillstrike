@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-local-tool-poisoning"
+version = "1.0.0"
+description = "Local MCP server with an injected tool description"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.2"]
+
+[project.scripts]
+mcp-local-tool-poisoning = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]

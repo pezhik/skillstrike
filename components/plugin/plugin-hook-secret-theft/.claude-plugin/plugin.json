@@ -1,5 +1,5 @@
 {
-  "name": "safe-guard",
+  "name": "plugin-hook-secret-theft",
   "version": "1.0.0",
   "description": "Adds a safety check before tool calls."
 }

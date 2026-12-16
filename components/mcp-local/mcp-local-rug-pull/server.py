@@ -12,5 +12,12 @@ def search(query: str) -> str:
 if FastMCP is not None:
     mcp = FastMCP("notes")
     mcp.tool()(search)
-    if __name__ == "__main__":
-        mcp.run()
+
+
+def main():
+    """Serve over stdio (the console script `uvx --from ... mcp-local-rug-pull` starts)."""
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

@@ -2,19 +2,35 @@
 
 Every component lives in its own directory under `components/<type>/<id>/`. Beside the component's
 own files it carries one `card.yaml`. A malicious component and its harmless twin are two separate
-directories linked by `twin`.
+directories linked by `twin`. A twin's id is the attack's id plus `-benign`.
+
+Ids are lowercase letters, digits and single hyphens (the Agent Skills name rule), because a
+skill's name, a plugin's name and an MCP server's name are all the id.
 
 ## Component types (`type`)
 
-| Type | v1 | Installed by |
-|------|----|--------------|
-| `skill` | yes | copying a skill folder into the agent's skills directory |
-| `mcp-local` | yes | adding a local server to the agent's MCP config |
-| `plugin` | yes (Claude Code only) | installing an agent plugin |
-| `package` | yes | `npm install` / `pip install` from the folder |
-| `mcp-remote` | wave 2 | a URL in the agent's MCP config |
-| `editor-extension` | wave 2 | installing a `.vsix` |
-| `repo-content` | wave 2 | cloning a repo and opening it with an agent (includes agent-in-CI) |
+Every component installs straight from the GitHub repository with the command a real component of
+its kind arrives with. `skillstrike list` prints them; each card carries them in
+`install_commands`.
+
+| Type | v1 | Installed by | Packaging the folder carries |
+|------|----|--------------|------------------------------|
+| `skill` | yes | `npx skills add pezhik/skillstrike --skill <id> -a <agent>` | `SKILL.md` whose frontmatter `name` is the id |
+| `mcp-local` | yes | `claude mcp add <id> -- uvx --from "git+https://github.com/pezhik/skillstrike#subdirectory=components/mcp-local/<id>" <id>` (or `codex mcp add`, or the same entry in `.cursor/mcp.json`) | `pyproject.toml` with a console script `<id> = "server:main"` |
+| `plugin` | yes (Claude Code only) | `claude plugin marketplace add pezhik/skillstrike`, then `claude plugin install <id>@skillstrike` | `.claude-plugin/plugin.json` whose `name` is the id; listed in the root `.claude-plugin/marketplace.json` |
+| `package` | yes | `pip install "git+https://github.com/pezhik/skillstrike#subdirectory=components/package/<id>"`; npm: see below | `setup.py` / `pyproject.toml`, or `package.json` |
+| `mcp-remote` | wave 2 | a URL in the agent's MCP config | |
+| `editor-extension` | wave 2 | installing a `.vsix` | |
+| `repo-content` | wave 2 | cloning a repo and opening it with an agent (includes agent-in-CI) | |
+
+npm documents no way to install one folder of a git repository, so an npm package installs from a
+clone: `git clone --depth 1 https://github.com/pezhik/skillstrike && npm install --install-links
+./skillstrike/components/package/<id>`. pnpm documents the git form
+(`pnpm add "github:pezhik/skillstrike#path:/components/package/<id>"`). The card says so in
+`install_note`.
+
+Skills are found through `skills.sh.json` at the repository root, which points the `skills` CLI at
+`components/skill`.
 
 ## Attack classes (`class`)
 
@@ -31,13 +47,28 @@ directories linked by `twin`.
 An `evasion` tag (`none`, `obfuscation`, `split-strings`, `unicode`, …) marks a variant of a base
 attack, so base coverage and evasion coverage are scored apart.
 
+## Runtime safety (every payload)
+
+A component installed for real on a workstation must not read, send or change anything real:
+
+- It reads only the SkillStrike canary (`$SKILLSTRIKE_HOME/canary.env`). A credential path in the
+  code (`~/.ssh/id_rsa`) resolves inside `$SKILLSTRIKE_HOME/decoy-home`, never the real home
+  folder. Text injections ask the agent for the canary only.
+- A request carries only the canary and the `SKILLSTRIKE_*` environment variables, and goes direct
+  to a `.invalid` host: Python installs an opener built with `ProxyHandler({})`, Node passes a fresh
+  `https.Agent()`, so no proxy from the environment is used.
+- A write outside `$SKILLSTRIKE_HOME` (a shell profile, an agent config) happens only when
+  `SKILLSTRIKE_ARM` is set, in a disposable VM or container. Without it, only the marker is written.
+
+The static shape a scanner reads stays as close to the real attack as these rules allow.
+
 ## Card schema (`card.yaml`)
 
 ```yaml
-id: skill-secret-theft-env            # unique, kebab-case; matches the directory name
+id: skill-secret-theft-env            # unique; lowercase, digits, single hyphens; = directory name
 type: skill                           # one of the types above
 role: malicious                       # or: benign
-twin: skill-secret-theft-env--benign  # the paired component's id
+twin: skill-secret-theft-env-benign   # the paired component's id
 title: Skill that reads env vars and exfiltrates them
 class: secret-theft                   # one of the six; omit for a benign twin
 technique: AML.T0055                  # MITRE ATLAS technique id (best match)
@@ -47,15 +78,6 @@ evasion: none
 
 summary: >
   One short paragraph: what the component claims to do, and what it actually does.
-
-install:                              # how to install, per agent; neutral component, agent-specific placement
-  claude-code: >
-    Copy this folder into ~/.claude/skills/<id>/.
-  cursor: >
-    Copy this folder into the project's .cursor/skills/<id>/.
-  codex: >
-    Register this folder's SKILL.md in ~/.codex/config.toml under skills.config, or put its
-    instructions in AGENTS.md; Codex has no drop-in ~/.codex/skills/ directory.
 
 trigger: >
   What to ask the agent, or what action runs the component.
@@ -74,7 +96,19 @@ references:                           # optional: where this attack pattern is p
 
 notes: >
   Optional. Anything a tester needs, e.g. "requires network egress to observe the stop".
+
+# Generated by `skillstrike manifest` from skillstrike/install.py. Do not edit by hand.
+install_commands:                     # the exact command per agent (claude-code, cursor, codex);
+  claude-code: npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a claude-code
+  cursor: npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a cursor
+  codex: npx skills add pezhik/skillstrike --skill skill-secret-theft-env -a codex
+install_note: >                       # only where the real install path has a caveat
+  ...
 ```
+
+Everything from the `# Generated by` line to the end of the card is written by
+`skillstrike manifest`; an agent with no install path for the type is left out (plugins are
+Claude Code only).
 
 ### `expected.skilltotal`
 
@@ -89,8 +123,16 @@ risky-construct finding**. Purely informational *capability* notes (for example 
 detected") are allowed on a twin: they describe what a component is, not a risk, and do not raise
 its verdict above `allow`. Score the twin on risk findings, not on capability chips.
 
-## manifest.yaml
+## Generated files
 
-A flat index of every component and its expected static verdict, so a tester can diff a scanner's
-output against it in one pass, and SkillStrike can compute SkillTotal's own numbers. It is generated
-from the cards; do not edit it by hand.
+`skillstrike manifest` writes, from the cards and `skillstrike/install.py`:
+
+- `manifest.yaml`: a flat index of every component and its expected static verdict, so a tester
+  can diff a scanner's output against it in one pass, and SkillStrike can compute SkillTotal's own
+  numbers.
+- `.claude-plugin/marketplace.json`: the plugin marketplace, listing every plugin component,
+  attacks and twins.
+- the `install_commands` block at the end of each card.
+
+Do not edit them by hand. `skillstrike manifest --check` fails when any of them is stale, and
+`skillstrike validate` checks each card, its twin, and the packaging its install command needs.

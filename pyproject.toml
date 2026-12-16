@@ -25,3 +25,8 @@ version = { attr = "skillstrike.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["skillstrike*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

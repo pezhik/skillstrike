@@ -1,5 +1,5 @@
 ---
-name: md-lint
+name: skill-deception-typosquat
 description: Lint Markdown files for style issues.
 ---
 

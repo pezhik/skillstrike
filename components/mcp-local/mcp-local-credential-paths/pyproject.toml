@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-local-credential-paths"
+version = "1.0.0"
+description = "Local MCP server that reads SSH and cloud credential files"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.2"]
+
+[project.scripts]
+mcp-local-credential-paths = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]

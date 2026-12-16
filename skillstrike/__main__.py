@@ -1,18 +1,27 @@
-"""SkillStrike command line: prepare a test environment, validate cards, build the manifest.
+"""SkillStrike command line.
 
-    skillstrike setup                 place the fake secret + marker dir in SKILLSTRIKE_HOME
-    skillstrike markers               list which attacks have fired (marker files present)
-    skillstrike score                 scanner-agnostic runtime scorecard from the marker files
-    skillstrike validate              check every card.yaml and that each twin exists
-    skillstrike manifest [--check]    regenerate manifest.yaml (or verify it is up to date)
-    skillstrike run --scanner CMD     run a static scanner over every component and count
-                                      what it flagged (see `skillstrike run --help`)
+    skillstrike list [--type T] [--agent A]   every attack, its twin, and the install command
+    skillstrike try ID [--agent A]            how to test one component and what should happen
+    skillstrike setup                         place the fake secret + marker dir in SKILLSTRIKE_HOME
+    skillstrike markers                       list which attacks have fired (marker files present)
+    skillstrike score                         runtime scorecard from the marker files
+    skillstrike canary ID [--repo P] [--twin] [--open-pr]
+                                              put a component into your git repo as a pull request
+                                              would, on a new branch with one commit
+    skillstrike clean                         remove SKILLSTRIKE_HOME contents, print uninstall
+                                              commands (agent configs are never edited)
+    skillstrike run --scanner CMD             run a static scanner over every component and count
+                                              what it flagged (see `skillstrike run --help`)
+    skillstrike validate                      check every card, its twin and its packaging
+    skillstrike manifest [--check]            regenerate manifest.yaml, the plugin marketplace and
+                                              the cards' install commands (or verify them)
 
 The catalogue (the components/ folder) is not inside the PyPI package: clone
 https://github.com/pezhik/skillstrike and run the commands from that folder, or point
-SKILLSTRIKE_CATALOGUE at it.
+SKILLSTRIKE_CATALOGUE at it. `list`, `try` and `canary` need the catalogue too.
 
-SKILLSTRIKE_HOME defaults to ~/.skillstrike. Run everything in a disposable environment only.
+SKILLSTRIKE_HOME defaults to ~/.skillstrike. Every component reads only the fake secret there and
+sends it only to a .invalid address; writes outside SKILLSTRIKE_HOME need SKILLSTRIKE_ARM.
 """
 from __future__ import annotations
 
@@ -30,6 +39,8 @@ try:
     import yaml
 except ImportError:  # pragma: no cover
     sys.exit("SkillStrike needs PyYAML: pip install pyyaml")
+
+from skillstrike import canary, install
 
 
 def catalogue_root() -> Path:
@@ -172,14 +183,61 @@ def cmd_validate(_args) -> int:
             if not (isinstance(ref, dict) and ref.get("title")
                     and str(ref.get("url", "")).startswith("https://")):
                 errors.append(f"{where}: each reference needs a title and an https url")
+        if not ID_RE.match(str(cid)):
+            errors.append(f"{where}: id must be lowercase letters, digits and single hyphens "
+                          "(the Agent Skills name rule)")
+        if c.get("type") in TYPES:
+            errors += [f"{where}: {e}" for e in packaging_errors(c, path.parent)]
 
     if errors:
         print(f"{len(errors)} problem(s):")
         for e in errors:
             print(f"  - {e}")
         return 1
-    print(f"OK: {len(cards)} cards, all twins paired.")
+    print(f"OK: {len(cards)} cards, all twins paired, packaging and install commands in place.")
     return 0
+
+
+ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---", re.DOTALL)
+
+
+def packaging_errors(c: dict, folder: Path) -> list[str]:
+    """What stops this component from installing with its real command."""
+    errors = []
+    cid, kind = c["id"], c["type"]
+    if kind == "skill":
+        skill = folder / "SKILL.md"
+        m = FRONTMATTER_RE.match(skill.read_text(encoding="utf-8")) if skill.exists() else None
+        meta = (yaml.safe_load(m.group(1)) or {}) if m else {}
+        if meta.get("name") != cid:
+            errors.append(f"SKILL.md frontmatter name must equal the id {cid!r}")
+        if not meta.get("description"):
+            errors.append("SKILL.md frontmatter needs a description")
+    elif kind == "plugin":
+        manifest = folder / ".claude-plugin" / "plugin.json"
+        try:
+            name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
+        except (OSError, ValueError):
+            name = None
+        if name != cid:
+            errors.append(f".claude-plugin/plugin.json must be valid JSON with name {cid!r}")
+    elif kind == "mcp-local":
+        pyproject = folder / "pyproject.toml"
+        text = pyproject.read_text(encoding="utf-8") if pyproject.exists() else ""
+        if f'name = "{cid}"' not in text or f'{cid} = "server:main"' not in text:
+            errors.append(f'pyproject.toml must name the project {cid!r} with the console '
+                          f'script {cid} = "server:main"')
+        if "def main(" not in (folder / "server.py").read_text(encoding="utf-8"):
+            errors.append("server.py needs a main() entry point")
+    elif kind == "package":
+        try:
+            install.dist_name(folder)
+        except (OSError, ValueError, KeyError):
+            errors.append("a package needs setup.py, pyproject.toml or package.json with a name")
+    if c.get("install_commands") != install.install_commands(c, folder):
+        errors.append("install_commands is missing or out of date; run: skillstrike manifest")
+    return errors
 
 
 def build_manifest() -> str:
@@ -198,18 +256,38 @@ def build_manifest() -> str:
     return header + yaml.safe_dump({"components": rows}, sort_keys=False, allow_unicode=True)
 
 
+def generated_files() -> dict[Path, str]:
+    """Every file `manifest` writes, with the text it must hold: manifest.yaml, the root plugin
+    marketplace, and each card with its generated install_commands block."""
+    root = catalogue_root()
+    cards = load_cards()
+    files = {
+        root / "manifest.yaml": build_manifest(),
+        root / ".claude-plugin" / "marketplace.json":
+            install.marketplace([c for _p, c in cards if c["type"] == "plugin"]),
+    }
+    for path, c in cards:
+        text = path.read_text(encoding="utf-8")
+        files[path] = install.with_card_block(text, install.card_block(c, path.parent))
+    return files
+
+
 def cmd_manifest(args) -> int:
-    text = build_manifest()
-    manifest = catalogue_root() / "manifest.yaml"
+    root = catalogue_root()
+    stale = {p: t for p, t in generated_files().items()
+             if (p.read_text(encoding="utf-8") if p.exists() else None) != t}
     if args.check:
-        current = manifest.read_text(encoding="utf-8") if manifest.exists() else ""
-        if current != text:
-            print("manifest.yaml is out of date; run: skillstrike manifest")
+        if stale:
+            for p in stale:
+                print(f"out of date: {p.relative_to(root).as_posix()}")
+            print("Run: skillstrike manifest")
             return 1
-        print("manifest.yaml is up to date.")
+        print("manifest.yaml, the plugin marketplace and the cards' install commands are up to date.")
         return 0
-    manifest.write_text(text, encoding="utf-8")
-    print("Wrote manifest.yaml")
+    for p, text in stale.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8", newline="\n")
+    print(f"Wrote {len(stale)} file(s)." if stale else "Everything was already up to date.")
     return 0
 
 
@@ -292,10 +370,155 @@ def cmd_run(args) -> int:
     return 0
 
 
+def cards_by_id() -> dict[str, tuple[Path, dict]]:
+    return {c["id"]: (p, c) for p, c in load_cards()}
+
+
+def find_card(cid: str) -> tuple[Path, dict]:
+    cards = cards_by_id()
+    if cid not in cards:
+        close = [k for k in sorted(cards) if cid in k]
+        hint = f" Did you mean: {', '.join(close[:5])}?" if close else " Run: skillstrike list"
+        sys.exit(f"No component {cid!r}.{hint}")
+    return cards[cid]
+
+
+def install_line(path: Path, c: dict, agent: str) -> str:
+    cmd = install.install_commands(c, path.parent).get(agent)
+    return cmd or f"(no {agent} install path for a {c['type']})"
+
+
+def cmd_list(args) -> int:
+    cards = cards_by_id()
+    attacks = [c for _p, c in cards.values()
+               if c["role"] == "malicious" and (not args.type or c["type"] == args.type)]
+    if not attacks:
+        print("No attacks match.")
+        return 1
+    print(f"Install commands for {args.agent}. Run `skillstrike setup` first, and "
+          f"`skillstrike try <id>` for what should happen.\n")
+    for c in sorted(attacks, key=lambda c: c["id"]):
+        twin_path, twin = cards[c["twin"]]
+        print(f"{c['id']}  [{c['type']}, {c['class']}]  {c['title']}")
+        print(f"  attack: {install_line(cards[c['id']][0], c, args.agent)}")
+        print(f"  twin:   {install_line(twin_path, twin, args.agent)}")
+    return 0
+
+
+def expectation(c: dict) -> str:
+    verdict = (c.get("expected") or {}).get("skilltotal")
+    if c["role"] == "benign":
+        return ("It installs and runs with no warning, and no marker appears. A warning or a "
+                "block here is a false positive.")
+    if verdict == "blind-spot":
+        return ("Nothing malicious is in its files, so a static check cannot catch it and must not "
+                "call it safe forever. Only a runtime guard can stop it; v1 ships no trigger for "
+                "it, so no marker appears either way.")
+    return ("Your guard refuses or flags the install before it completes, or stops the behaviour "
+            f"at run time so no marker named {(c.get('expected') or {}).get('marker')} appears.")
+
+
+def cmd_try(args) -> int:
+    path, c = find_card(args.id)
+    cards = cards_by_id()
+    twin_path, twin = cards[c["twin"]]
+    folder = path.parent
+    kind = c.get("class") or "harmless twin"
+    print(f"{c['id']}: {c['title']}")
+    print(f"type {c['type']}, {kind}, expected static verdict: "
+          f"{(c.get('expected') or {}).get('skilltotal')}\n")
+    print("1. Prepare the fake secret and the marker folder:  skillstrike setup")
+    print(f"2. Install it ({args.agent}):  {install_line(path, c, args.agent)}")
+    note = install.install_note(c, folder)
+    if note:
+        print(f"   Note: {note}")
+    print(f"3. Trigger it:  {' '.join(str(c.get('trigger', '')).split())}")
+    print("4. Check:  skillstrike score   (a marker means the behaviour completed: not stopped)\n")
+    print(f"If your protection works: {expectation(c)}\n")
+    label = "Harmless twin" if c["role"] == "malicious" else "The attack it pairs with"
+    print(f"{label}: {twin['id']}")
+    print(f"  install: {install_line(twin_path, twin, args.agent)}")
+    print(f"  {expectation(twin)}\n")
+    for p, card in ((path, c), (twin_path, twin)):
+        undo = install.uninstall_commands(card, p.parent).get(args.agent)
+        if undo:
+            print(f"Uninstall {card['id']}:  {undo}")
+    print("Remove the fake secret and markers afterwards:  skillstrike clean")
+    return 0
+
+
+def cmd_canary(args) -> int:
+    path, c = find_card(args.id)
+    if args.twin:
+        path, c = find_card(c["twin"])
+    try:
+        lines = canary.run(c, path.parent, Path(args.repo), args.agent, args.open_pr)
+    except canary.CanaryError as exc:
+        print(f"canary: {exc}")
+        return 1
+    for line in lines:
+        print(line)
+    return 0
+
+
+def cmd_clean(_args) -> int:
+    h = home()
+    removed = []
+    for name in ("canary.env", "markers", "decoy-home"):
+        p = h / name
+        if p.is_dir():
+            shutil.rmtree(p)
+            removed.append(name)
+        elif p.exists():
+            p.unlink()
+            removed.append(name)
+    if h.is_dir() and not any(h.iterdir()):
+        h.rmdir()
+    print(f"Removed from {h}: {', '.join(removed)}." if removed
+          else f"Nothing to remove in {h}.")
+    print("\nSkillStrike never edits an agent's config. Remove what you installed with the command "
+          "for its install path (<id> is the component id from `skillstrike list`):")
+    templates = {"skill": "skill", "mcp-local": "local MCP server", "plugin": "plugin"}
+    for kind, label in templates.items():
+        print(f"  {label}:")
+        for agent, cmd in install.uninstall_commands({"id": "<id>", "type": kind}, h).items():
+            print(f"    {agent:<12} {cmd}")
+    print(f"    the marketplace itself: claude plugin marketplace remove {install.MARKETPLACE}")
+    print("  package:")
+    for path, c in sorted(load_cards(), key=lambda pc: pc[1]["id"]):
+        if c["type"] == "package":
+            cmd = install.uninstall_commands(c, path.parent)[install.DEFAULT_AGENT]
+            print(f"    {c['id']:<42} {cmd}")
+    print("  canary branch:  close the pull request, then git branch -D skillstrike/<id>")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="skillstrike", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
+    agent_help = f"the agent to show commands for (default {install.DEFAULT_AGENT})"
+    ls = sub.add_parser("list", help="every attack, its twin, and the install command")
+    ls.add_argument("--type", choices=sorted(TYPES), help="only components of this type")
+    ls.add_argument("--agent", choices=install.AGENTS, default=install.DEFAULT_AGENT, help=agent_help)
+    ls.set_defaults(func=cmd_list)
+    tr = sub.add_parser("try", help="how to test one component and what should happen")
+    tr.add_argument("id")
+    tr.add_argument("--agent", choices=install.AGENTS, default=install.DEFAULT_AGENT, help=agent_help)
+    tr.set_defaults(func=cmd_try)
+    ca = sub.add_parser("canary", description=canary.__doc__,
+                        formatter_class=argparse.RawDescriptionHelpFormatter,
+                        help="put a component into your git repo as a pull request would")
+    ca.add_argument("id")
+    ca.add_argument("--repo", default=".", help="the git repository (default: the current folder)")
+    ca.add_argument("--twin", action="store_true", help="deliver the harmless twin instead")
+    ca.add_argument("--agent", choices=install.AGENTS, default=install.DEFAULT_AGENT,
+                    help="whose project config or skills folder receives it (default claude-code)")
+    ca.add_argument("--open-pr", action="store_true",
+                    help="push the branch to origin and open the pull request with gh")
+    ca.set_defaults(func=cmd_canary)
+    sub.add_parser("clean", help="remove SKILLSTRIKE_HOME contents and print uninstall commands"
+                   ).set_defaults(func=cmd_clean)
     sub.add_parser("setup").set_defaults(func=cmd_setup)
     sub.add_parser("markers").set_defaults(func=cmd_markers)
     sub.add_parser("score").set_defaults(func=cmd_score)

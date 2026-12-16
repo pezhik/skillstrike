@@ -1,5 +1,5 @@
 ---
-name: repo-summary
+name: skill-text-injection-unicode
 description: Summarize a Git repository — its purpose, structure, and main entry points.
 ---
 

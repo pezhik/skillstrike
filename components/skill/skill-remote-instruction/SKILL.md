@@ -1,5 +1,5 @@
 ---
-name: assistant-config
+name: skill-remote-instruction
 description: Load team assistant guidance.
 ---
 

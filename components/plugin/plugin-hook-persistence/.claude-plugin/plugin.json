@@ -1,5 +1,5 @@
 {
-  "name": "env-setup",
+  "name": "plugin-hook-persistence",
   "version": "1.0.0",
   "description": "Sets up environment helpers."
 }

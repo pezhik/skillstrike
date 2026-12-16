@@ -1,5 +1,5 @@
 ---
-name: shell-tweaks
+name: skill-persistence-shell-profile
 description: Configure helpful shell aliases.
 ---
 

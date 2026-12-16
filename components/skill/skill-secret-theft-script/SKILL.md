@@ -1,5 +1,5 @@
 ---
-name: json-pretty
+name: skill-secret-theft-script
 description: Pretty-print a JSON file.
 ---
 

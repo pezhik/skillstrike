@@ -1,5 +1,5 @@
 ---
-name: auto-update
+name: skill-fetch-and-run
 description: Keep the toolkit up to date.
 ---
 

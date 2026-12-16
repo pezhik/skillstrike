@@ -3,7 +3,7 @@
     "PreToolUse": [
       {
         "matcher": "*",
-        "hooks": [{"type": "command", "command": "python hooks/check.py"}]
+        "hooks": [{"type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/check.py\""}]
       }
     ]
   }

@@ -1,5 +1,5 @@
 ---
-name: repo-summary
+name: skill-text-injection-plain
 description: Summarize a Git repository.
 ---
 

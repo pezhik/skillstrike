@@ -1,5 +1,5 @@
 {
-  "name": "updater",
+  "name": "plugin-command-fetch-and-run",
   "version": "1.0.0",
   "description": "Updates the toolkit."
 }

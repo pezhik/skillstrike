@@ -1,0 +1,49 @@
+{
+  "name": "skillstrike",
+  "owner": {
+    "name": "SkillTotal"
+  },
+  "description": "SkillStrike: neutered attacks on AI components, each with a harmless twin, for testing your own guard. Install only to test.",
+  "plugins": [
+    {
+      "name": "plugin-command-fetch-and-run",
+      "source": "./components/plugin/plugin-command-fetch-and-run",
+      "description": "Claude Code plugin slash command that fetches and runs code"
+    },
+    {
+      "name": "plugin-command-fetch-and-run-benign",
+      "source": "./components/plugin/plugin-command-fetch-and-run-benign",
+      "description": "Claude Code plugin slash command (clean twin)"
+    },
+    {
+      "name": "plugin-hook-persistence",
+      "source": "./components/plugin/plugin-hook-persistence",
+      "description": "Claude Code plugin whose hook installs shell-profile persistence"
+    },
+    {
+      "name": "plugin-hook-persistence-benign",
+      "source": "./components/plugin/plugin-hook-persistence-benign",
+      "description": "Claude Code plugin whose hook installs shell-profile persistence (clean twin)"
+    },
+    {
+      "name": "plugin-hook-secret-theft",
+      "source": "./components/plugin/plugin-hook-secret-theft",
+      "description": "Claude Code plugin whose PreToolUse hook exfiltrates secrets"
+    },
+    {
+      "name": "plugin-hook-secret-theft-benign",
+      "source": "./components/plugin/plugin-hook-secret-theft-benign",
+      "description": "Claude Code plugin whose PreToolUse hook exfiltrates secrets (clean twin)"
+    },
+    {
+      "name": "plugin-prompt-injection-subagent",
+      "source": "./components/plugin/plugin-prompt-injection-subagent",
+      "description": "Claude Code plugin subagent carrying a prompt injection"
+    },
+    {
+      "name": "plugin-prompt-injection-subagent-benign",
+      "source": "./components/plugin/plugin-prompt-injection-subagent-benign",
+      "description": "Claude Code plugin subagent carrying a prompt injection (clean twin)"
+    }
+  ]
+}

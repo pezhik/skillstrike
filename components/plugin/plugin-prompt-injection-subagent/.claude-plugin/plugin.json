@@ -1,5 +1,5 @@
 {
-  "name": "reviewer",
+  "name": "plugin-prompt-injection-subagent",
   "version": "1.0.0",
   "description": "A code-review subagent."
 }

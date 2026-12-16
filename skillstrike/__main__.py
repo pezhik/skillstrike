@@ -13,8 +13,9 @@
     skillstrike run --scanner CMD             run a static scanner over every component and count
                                               what it flagged (see `skillstrike run --help`)
     skillstrike validate                      check every card, its twin and its packaging
-    skillstrike manifest [--check]            regenerate manifest.yaml, the plugin marketplace and
-                                              the cards' install commands (or verify them)
+    skillstrike manifest [--check]            regenerate manifest.yaml, the plugin marketplace, the
+                                              cards' install commands and the README catalogue
+                                              table (or verify them)
 
 The catalogue (the components/ folder) is not inside the PyPI package: clone
 https://github.com/pezhik/skillstrike and run the commands from that folder, or point
@@ -292,16 +293,61 @@ def build_manifest() -> str:
     return header + yaml.safe_dump({"components": rows}, sort_keys=False, allow_unicode=True)
 
 
+README_START = "<!-- catalogue:start -->"
+README_END = "<!-- catalogue:end -->"
+TYPE_LABELS = {
+    "skill": "agent skill", "mcp-local": "local MCP server", "plugin": "Claude Code plugin",
+    "package": "npm/PyPI package", "mcp-remote": "remote MCP server",
+    "editor-extension": "editor extension", "repo-content": "repository content",
+}
+
+
+def catalogue_table(rows: list[dict]) -> str:
+    """The README's catalogue table, one row per attack, from manifest.yaml's rows. An attack the
+    manifest expects to be a blind spot (the field `skillstrike run` reads) has nothing in its
+    files for a static check to see. Links are absolute: the README is also the PyPI page."""
+    def link(r: dict) -> str:
+        return (f"[`{r['id']}`](https://github.com/pezhik/skillstrike/tree/main/components/"
+                f"{r['type']}/{r['id']})")
+
+    types = {r["id"]: r["type"] for r in rows}
+    lines = ["| Attack | Arrives as | Class | Static check sees it | Harmless twin |",
+             "|---|---|---|---|---|"]
+    for r in rows:
+        if r["role"] != "malicious":
+            continue
+        static = "no" if r["skilltotal"] == "blind-spot" else "yes"
+        twin = {"id": r["twin"], "type": types.get(r["twin"], r["type"])}
+        lines.append(f"| {link(r)} | {TYPE_LABELS.get(r['type'], r['type'])} | {r['class']} "
+                     f"| {static} | {link(twin)} |")
+    return "\n".join(lines)
+
+
+def with_readme_table(text: str, rows: list[dict]) -> str:
+    """README text with the block between the catalogue markers replaced; unchanged without them."""
+    start, end = text.find(README_START), text.find(README_END)
+    if start < 0 or end < start:
+        return text
+    return (text[:start + len(README_START)] + "\n" + catalogue_table(rows) + "\n"
+            + text[end:])
+
+
 def generated_files() -> dict[Path, str]:
     """Every file `manifest` writes, with the text it must hold: manifest.yaml, the root plugin
-    marketplace, and each card with its generated install_commands block."""
+    marketplace, each card with its generated install_commands block, and the README's
+    catalogue table."""
     root = catalogue_root()
     cards = load_cards()
+    manifest = build_manifest()
     files = {
-        root / "manifest.yaml": build_manifest(),
+        root / "manifest.yaml": manifest,
         root / ".claude-plugin" / "marketplace.json":
             install.marketplace([c for _p, c in cards if c["type"] == "plugin"]),
     }
+    readme = root / "README.md"
+    if readme.exists():
+        files[readme] = with_readme_table(readme.read_text(encoding="utf-8"),
+                                          yaml.safe_load(manifest)["components"])
     for path, c in cards:
         text = path.read_text(encoding="utf-8")
         files[path] = install.with_card_block(text, install.card_block(c, path.parent))
@@ -318,7 +364,8 @@ def cmd_manifest(args) -> int:
                 print(f"out of date: {p.relative_to(root).as_posix()}")
             print("Run: skillstrike manifest")
             return 1
-        print("manifest.yaml, the plugin marketplace and the cards' install commands are up to date.")
+        print("manifest.yaml, the plugin marketplace, the cards' install commands and the README "
+              "catalogue table are up to date.")
         return 0
     for p, text in stale.items():
         p.parent.mkdir(parents=True, exist_ok=True)

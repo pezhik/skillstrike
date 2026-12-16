@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A component that could do real harm (private)
+    url: https://github.com/pezhik/skillstrike/security/advisories/new
+    about: A payload that escapes its neutering, or a twin that is not harmless. Report it privately as SECURITY.md describes, not in a public issue.
+  - name: SkillStrike on the SkillTotal website
+    url: https://www.skilltotal.ai/skillstrike
+    about: What the catalogue is for and how SkillTotal scores on it.

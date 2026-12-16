@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use SkillStrike in research or a benchmark, please cite it as below."
+type: software
+title: SkillStrike
+abstract: >-
+  An open, reproducible catalogue of neutered attacks against AI components (agent skills, local
+  MCP servers, Claude Code plugins, npm/PyPI packages), each with a harmless twin, for testing
+  security tools.
+authors:
+  - name: SkillTotal
+version: 0.2.0
+repository-code: https://github.com/pezhik/skillstrike
+url: https://www.skilltotal.ai/skillstrike
+license: Apache-2.0
+keywords:
+  - security
+  - ai-agents
+  - mcp
+  - skills
+  - benchmark
+  - test-corpus

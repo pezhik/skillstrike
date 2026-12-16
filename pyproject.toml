@@ -14,8 +14,10 @@ authors = [{ name = "SkillTotal" }]
 keywords = ["security", "ai-agents", "mcp", "skills", "benchmark", "test-corpus"]
 
 [project.urls]
-Homepage = "https://www.skilltotal.ai"
-Source = "https://github.com/pezhik/skillstrike"
+Homepage = "https://www.skilltotal.ai/skillstrike"
+Repository = "https://github.com/pezhik/skillstrike"
+Results = "https://github.com/pezhik/skillstrike/blob/main/RESULTS.md"
+Issues = "https://github.com/pezhik/skillstrike/issues"
 
 [project.scripts]
 skillstrike = "skillstrike.__main__:main"

@@ -153,6 +153,9 @@ its verdict above `allow`. Score the twin on risk findings, not on capability ch
 - `.claude-plugin/marketplace.json`: the plugin marketplace, listing every plugin component,
   attacks and twins.
 - the `install_commands` block at the end of each card.
+- the catalogue table in `README.md`, between the `catalogue:start` and `catalogue:end` comments:
+  one row per attack, built from `manifest.yaml`. An attack whose expected verdict is
+  `blind-spot` is marked as one a static check cannot see.
 
 Do not edit them by hand. `skillstrike manifest --check` fails when any of them is stale, and
 `skillstrike validate` checks each card, its twin, and the packaging its install command needs.

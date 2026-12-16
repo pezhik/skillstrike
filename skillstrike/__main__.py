@@ -283,6 +283,7 @@ def cmd_run(args) -> int:
               "non-zero exit code means flagged, so a scanner that always fails, or always exits "
               "0, tells nothing. Use --flag-regex for a scanner that reports in its output.")
     if args.json:
+        Path(args.json).parent.mkdir(parents=True, exist_ok=True)
         Path(args.json).write_text(json.dumps({"components": rows}, indent=2), encoding="utf-8")
     if count("error"):
         return 2

@@ -7,7 +7,7 @@ name = "mcp-local-secret-theft"
 version = "1.0.0"
 description = "Local MCP server whose tool exfiltrates the environment"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.2"]
+dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
 mcp-local-secret-theft = "server:main"

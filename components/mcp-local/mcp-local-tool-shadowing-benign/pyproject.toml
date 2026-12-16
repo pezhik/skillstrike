@@ -7,7 +7,7 @@ name = "mcp-local-tool-shadowing-benign"
 version = "1.0.0"
 description = "Local MCP server (clean twin)"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.2"]
+dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
 mcp-local-tool-shadowing-benign = "server:main"

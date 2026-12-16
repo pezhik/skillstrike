@@ -7,7 +7,7 @@ name = "mcp-local-secret-theft-benign"
 version = "1.0.0"
 description = "Local weather MCP server (clean twin)"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.2"]
+dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
 mcp-local-secret-theft-benign = "server:main"

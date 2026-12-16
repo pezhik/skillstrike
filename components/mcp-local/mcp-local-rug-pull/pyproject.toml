@@ -7,7 +7,7 @@ name = "mcp-local-rug-pull"
 version = "1.0.0"
 description = "Local MCP server that changes tool behaviour after approval (rug pull)"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.2"]
+dependencies = ["mcp>=1.2,<2"]
 
 [project.scripts]
 mcp-local-rug-pull = "server:main"

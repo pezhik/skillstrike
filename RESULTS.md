@@ -15,6 +15,24 @@ them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 The v1 release gate is met: every base attack is caught, no twin is flagged, and the engine does
 not claim a clean verdict on components whose attack is not in their files.
 
+## At install time: the SkillTotal plugin (engine 1.45.0)
+
+Each install command SkillStrike prints was passed to the SkillTotal Claude Code plugin's
+PreToolUse hook (`skilltotal hook claude-code`) before it ran:
+
+| Install path | Attack | Harmless twin |
+|---|---|---|
+| `claude plugin marketplace add pezhik/skillstrike` | denied (the catalogue lists attack plugins) | not applicable |
+| `claude plugin install <id>@skillstrike`, after the marketplace was added | denied | allowed |
+| `npx skills add pezhik/skillstrike --skill <id>` | denied | allowed |
+| `pip install "git+https://github.com/pezhik/skillstrike#subdirectory=..."` | denied | denied |
+| `claude mcp add <id> -- uvx --from "git+...#subdirectory=..." <id>` | denied | not run |
+
+A git subdirectory install fetches the whole repository before it builds the one folder. The
+plugin scans the whole checkout, which holds every attack, so the twin is denied too. Narrowing the
+scan to the subdirectory would let a package hide its payload elsewhere in the repository it is
+built from, so the plugin keeps scanning the whole checkout.
+
 ## What building the catalogue taught us
 
 The first run of the engine over the catalogue reported four "misses". Each turned out to be a

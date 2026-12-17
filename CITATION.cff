@@ -8,7 +8,7 @@ abstract: >-
   security tools.
 authors:
   - name: SkillTotal
-version: 0.2.0
+version: 0.2.1
 repository-code: https://github.com/pezhik/skillstrike
 url: https://www.skilltotal.ai/skillstrike
 license: Apache-2.0

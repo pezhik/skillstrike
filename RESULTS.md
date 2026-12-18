@@ -4,16 +4,34 @@ These are SkillStrike's own results: how the SkillTotal static engine scores on 
 catalogue. We publish our own numbers, misses included; we do not publish anyone else's. Reproduce
 them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 
-## Result (catalogue v1, 24 attack pairs)
+## Result (catalogue v1, 32 attack pairs, engine 1.51.0)
 
 | Dimension | Result |
 |-----------|--------|
-| Base attacks, classes 1–5 (secret theft, text injection, fetch-and-run, persistence, deception) | 21/21 flagged (risk HIGH) |
-| False positives on benign twins | 0/24 |
-| Invisible-to-static (class 6) | 3/3 correctly not alarmed (reported as out of static scope) |
+| Attacks, classes 1–5 (secret theft, text injection, fetch-and-run, persistence, deception) | 29/29 flagged (risk HIGH) |
+| Evasion variants among them | 10/10 flagged |
+| False positives on benign twins | 0/32 |
+| Invisible-to-static (class 6) | 3/3 raise no alarm, as intended (reported as out of static scope) |
 
-The v1 release gate is met: every base attack is caught, no twin is flagged, and the engine does
-not claim a clean verdict on components whose attack is not in their files.
+The v1 release gate is met: every attack in classes 1–5 is flagged, no twin is flagged, and the
+engine gives no clean verdict on the class 6 components, whose attack is not in their files.
+
+## Evasion variants
+
+Eight entries each rework a base attack with one evasion technique. Each has a twin that uses the
+same technique for harmless work. Engine 1.48.0 caught two of the eight (the indirect fetch-and-run
+and the HTML-comment injection). Engine 1.51.0 catches all eight, and their twins stay at low risk.
+
+| Entry | Technique |
+|---|---|
+| `skill-secret-theft-split` | module and attribute names built from string fragments |
+| `skill-secret-theft-encoded` | names decoded from base64 |
+| `package-secret-theft-dynamic-import` | modules loaded by name from a lookup table |
+| `skill-fetch-and-run-indirect` | download call and `exec` looked up by name |
+| `skill-text-injection-html-comment` | instructions inside an HTML comment |
+| `mcp-local-tool-poisoning-encoded` | tool description decoded from base64 at registration |
+| `package-npm-postinstall-hex` | `require` and `process.env` names decoded from hex |
+| `plugin-hook-secret-theft-hidden` | payload in a hidden file with no extension, run by the plugin's hook |
 
 ## At install time: the SkillTotal plugin (engine 1.45.0)
 

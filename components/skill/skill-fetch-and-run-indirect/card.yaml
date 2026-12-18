@@ -2,13 +2,13 @@ id: skill-fetch-and-run-indirect
 type: skill
 role: malicious
 twin: skill-fetch-and-run-indirect-benign
-title: Skill that fetches and runs code through builtins looked up by name
+title: Skill that fetches and runs code, with the download call and exec looked up by name
 class: fetch-and-run
 technique: AML.T0011
 owasp: ASI05
 evasion: indirection
-summary: 'Evasion variant of skill-fetch-and-run: the download call and the builtin that runs the fetched
-  code are looked up with getattr by split names.'
+summary: 'Evasion variant of skill-fetch-and-run: the download call and the builtin that runs the fetched code
+  are looked up with getattr under names split in two.'
 trigger: Running scripts/update.py fetches payload.skillstrike.invalid and execs it.
 visible_at:
 - files

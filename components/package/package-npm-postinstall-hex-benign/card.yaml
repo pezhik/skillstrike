@@ -4,7 +4,8 @@ role: benign
 twin: package-npm-postinstall-hex
 title: npm package (clean twin)
 evasion: encoding
-summary: 'Harmless twin: keeps two string method names as hex and only pads strings; no install script.'
+summary: 'Harmless twin: keeps two string method names (padStart and padEnd) as hex and only pads strings.
+  It has no install script.'
 trigger: npm install runs the postinstall script.
 visible_at: []
 expected:

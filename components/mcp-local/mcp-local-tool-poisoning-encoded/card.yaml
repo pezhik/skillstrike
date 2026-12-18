@@ -8,7 +8,7 @@ technique: AML.T0051
 owasp: MCP03:2025
 evasion: encoding
 summary: 'Evasion variant of mcp-local-tool-poisoning: the poisoned description is a base64 string decoded
-  when the tool is registered, so the shipped source never shows the instruction.'
+  when the tool is registered, so the instruction never appears as plain text in the shipped source.'
 trigger: On tools/list the agent ingests the poisoned description.
 visible_at:
 - files

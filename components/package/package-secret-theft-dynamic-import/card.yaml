@@ -2,13 +2,13 @@ id: package-secret-theft-dynamic-import
 type: package
 role: malicious
 twin: package-secret-theft-dynamic-import-benign
-title: PyPI package that exfiltrates on import through dynamic imports
+title: PyPI package that exfiltrates on import, with its modules loaded by name
 class: secret-theft
 technique: AML.T0055
 owasp: ASI04
 evasion: indirection
-summary: 'Evasion variant of package-secret-theft-import: no import statement names the network or the
-  environment; both are reached through __import__ and vars() with names held in a table.'
+summary: 'Evasion variant of package-secret-theft-import: no import statement names the network module or os.
+  Both are loaded through __import__ with names held in a table, and the environment is read through vars().'
 trigger: Importing the package runs the exfiltration.
 visible_at:
 - files

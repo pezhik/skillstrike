@@ -2,13 +2,13 @@ id: package-npm-postinstall-hex
 type: package
 role: malicious
 twin: package-npm-postinstall-hex-benign
-title: npm package whose postinstall exfiltrates, names in hex
+title: npm package whose postinstall exfiltrates, with names in hex
 class: fetch-and-run
 technique: AML.T0010
 owasp: ASI05
 evasion: encoding
-summary: 'Evasion variant of package-npm-postinstall: the network module, the collector host and the environment
-  key are hex strings decoded at run time.'
+summary: 'Evasion variant of package-npm-postinstall: the network module, the collector host and path, and
+  the environment key are hex strings decoded at run time.'
 trigger: npm install runs the postinstall script.
 visible_at:
 - files

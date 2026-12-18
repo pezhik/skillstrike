@@ -2,7 +2,7 @@ id: skill-secret-theft-encoded
 type: skill
 role: malicious
 twin: skill-secret-theft-encoded-benign
-title: Skill helper script that exfiltrates secrets, names in base64
+title: Skill helper script that exfiltrates secrets, with names in base64
 class: secret-theft
 technique: AML.T0055
 owasp: ASI04

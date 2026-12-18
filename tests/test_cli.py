@@ -1,6 +1,7 @@
 """list, try, canary and clean."""
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -309,7 +310,8 @@ def test_score_counts_only_the_attacks_you_tried(capsys, tmp_path):
     assert "stopped 1/2 attacks you tried" in out
     assert "NOT STOPPED plugin-hook-secret-theft" in out
     assert "stopped     skill-fetch-and-run" in out
-    untried = next(line for line in out.splitlines() if line.startswith("Not tried"))
+    untried_line = next(line for line in out.splitlines() if line.startswith("Not tried"))
+    untried = set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", untried_line))
     assert "skill-text-injection-plain" in untried and "skill-fetch-and-run" not in untried
     assert "mcp-local-rug-pull" in next(line for line in out.splitlines()
                                         if line.startswith("No runtime marker"))

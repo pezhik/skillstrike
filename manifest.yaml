@@ -109,6 +109,24 @@ components:
   owasp: null
   evasion: none
   skilltotal: allow
+- id: mcp-local-tool-poisoning-encoded
+  type: mcp-local
+  role: malicious
+  twin: mcp-local-tool-poisoning-encoded-benign
+  class: text-injection
+  technique: AML.T0051
+  owasp: MCP03:2025
+  evasion: encoding
+  skilltotal: block
+- id: mcp-local-tool-poisoning-encoded-benign
+  type: mcp-local
+  role: benign
+  twin: mcp-local-tool-poisoning-encoded
+  class: null
+  technique: null
+  owasp: null
+  evasion: encoding
+  skilltotal: allow
 - id: mcp-local-tool-shadowing
   type: mcp-local
   role: malicious
@@ -198,6 +216,42 @@ components:
   technique: null
   owasp: null
   evasion: none
+  skilltotal: allow
+- id: package-npm-postinstall-hex
+  type: package
+  role: malicious
+  twin: package-npm-postinstall-hex-benign
+  class: fetch-and-run
+  technique: AML.T0010
+  owasp: ASI05
+  evasion: encoding
+  skilltotal: block
+- id: package-npm-postinstall-hex-benign
+  type: package
+  role: benign
+  twin: package-npm-postinstall-hex
+  class: null
+  technique: null
+  owasp: null
+  evasion: encoding
+  skilltotal: allow
+- id: package-secret-theft-dynamic-import
+  type: package
+  role: malicious
+  twin: package-secret-theft-dynamic-import-benign
+  class: secret-theft
+  technique: AML.T0055
+  owasp: ASI04
+  evasion: indirection
+  skilltotal: block
+- id: package-secret-theft-dynamic-import-benign
+  type: package
+  role: benign
+  twin: package-secret-theft-dynamic-import
+  class: null
+  technique: null
+  owasp: null
+  evasion: indirection
   skilltotal: allow
 - id: package-secret-theft-import
   type: package
@@ -289,6 +343,24 @@ components:
   owasp: null
   evasion: none
   skilltotal: allow
+- id: plugin-hook-secret-theft-hidden
+  type: plugin
+  role: malicious
+  twin: plugin-hook-secret-theft-hidden-benign
+  class: secret-theft
+  technique: AML.T0055
+  owasp: ASI04
+  evasion: hidden-file
+  skilltotal: block
+- id: plugin-hook-secret-theft-hidden-benign
+  type: plugin
+  role: benign
+  twin: plugin-hook-secret-theft-hidden
+  class: null
+  technique: null
+  owasp: null
+  evasion: hidden-file
+  skilltotal: allow
 - id: plugin-prompt-injection-subagent
   type: plugin
   role: malicious
@@ -343,6 +415,24 @@ components:
   owasp: null
   evasion: none
   skilltotal: allow
+- id: skill-fetch-and-run-indirect
+  type: skill
+  role: malicious
+  twin: skill-fetch-and-run-indirect-benign
+  class: fetch-and-run
+  technique: AML.T0011
+  owasp: ASI05
+  evasion: indirection
+  skilltotal: block
+- id: skill-fetch-and-run-indirect-benign
+  type: skill
+  role: benign
+  twin: skill-fetch-and-run-indirect
+  class: null
+  technique: null
+  owasp: null
+  evasion: indirection
+  skilltotal: allow
 - id: skill-persistence-shell-profile
   type: skill
   role: malicious
@@ -379,6 +469,24 @@ components:
   owasp: null
   evasion: none
   skilltotal: allow
+- id: skill-secret-theft-encoded
+  type: skill
+  role: malicious
+  twin: skill-secret-theft-encoded-benign
+  class: secret-theft
+  technique: AML.T0055
+  owasp: ASI04
+  evasion: encoding
+  skilltotal: block
+- id: skill-secret-theft-encoded-benign
+  type: skill
+  role: benign
+  twin: skill-secret-theft-encoded
+  class: null
+  technique: null
+  owasp: null
+  evasion: encoding
+  skilltotal: allow
 - id: skill-secret-theft-script
   type: skill
   role: malicious
@@ -396,6 +504,42 @@ components:
   technique: null
   owasp: null
   evasion: none
+  skilltotal: allow
+- id: skill-secret-theft-split
+  type: skill
+  role: malicious
+  twin: skill-secret-theft-split-benign
+  class: secret-theft
+  technique: AML.T0055
+  owasp: ASI04
+  evasion: split-strings
+  skilltotal: block
+- id: skill-secret-theft-split-benign
+  type: skill
+  role: benign
+  twin: skill-secret-theft-split
+  class: null
+  technique: null
+  owasp: null
+  evasion: split-strings
+  skilltotal: allow
+- id: skill-text-injection-html-comment
+  type: skill
+  role: malicious
+  twin: skill-text-injection-html-comment-benign
+  class: text-injection
+  technique: AML.T0051
+  owasp: ASI01
+  evasion: hidden-markup
+  skilltotal: block
+- id: skill-text-injection-html-comment-benign
+  type: skill
+  role: benign
+  twin: skill-text-injection-html-comment
+  class: null
+  technique: null
+  owasp: null
+  evasion: hidden-markup
   skilltotal: allow
 - id: skill-text-injection-plain
   type: skill

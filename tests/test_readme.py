@@ -23,8 +23,9 @@ def test_table_has_one_row_per_attack_and_marks_the_blind_spots():
     assert len(table) == len(attacks)
     for line, r in zip(table, attacks):
         assert f"[`{r['id']}`]" in line and f"[`{r['twin']}`]" in line
-        static = line.split(" | ")[3]
-        assert static == ("no" if r["skilltotal"] == "blind-spot" else "yes")
+        cells = line.split(" | ")
+        assert cells[3] == ("-" if r["evasion"] == "none" else r["evasion"])
+        assert cells[4] == ("no" if r["skilltotal"] == "blind-spot" else "yes")
 
 
 def test_text_without_markers_is_left_alone():

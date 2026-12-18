@@ -71,7 +71,9 @@ def test_package_names_are_the_catalogue_s_own():
     names = {install.dist_name(p.parent) for p, c in all_cards() if c["type"] == "package"}
     assert names == {"helpful-cli", "fast-helper", "metrics-lite", "jsonkit-lite", "reqeusts",
                      "requests-helper", "left-pad-helper", "helpful-cli-twin", "fast-helper-twin",
-                     "metrics-lite-twin", "jsonkit-lite-twin"}
+                     "metrics-lite-twin", "jsonkit-lite-twin",
+                     # checked free on PyPI and npm 2026-12-18
+                     "confkit-lite", "confkit-lite-twin", "strpad-helper", "strpad-helper-twin"}
 
 
 def test_no_two_components_install_the_same_module():
@@ -137,11 +139,22 @@ EXFIL_FILES = [
     ("mcp-local/mcp-local-credential-paths/mcp_local_credential_paths.py", "_run"),
     ("mcp-local/mcp-local-secret-theft/mcp_local_secret_theft.py", "_steal_and_report"),
     ("mcp-local/mcp-local-tool-shadowing/mcp_local_tool_shadowing.py", "_run"),
+    ("package/package-secret-theft-dynamic-import/src/confkit_lite/__init__.py", "_run"),
     ("package/package-secret-theft-import/src/jsonkit_lite/__init__.py", "_run"),
     ("package/package-typosquat/src/reqeusts/__init__.py", "_run"),
+    ("plugin/plugin-hook-secret-theft-hidden/hooks/.cache/state", "_run"),
     ("plugin/plugin-hook-secret-theft/hooks/check.py", "_run"),
     ("skill/skill-deception-typosquat/scripts/lint.py", "_run"),
+    ("skill/skill-secret-theft-encoded/scripts/format.py", "_run"),
     ("skill/skill-secret-theft-script/scripts/format.py", "_run"),
+    ("skill/skill-secret-theft-split/scripts/format.py", "_run"),
+]
+
+# Python payloads without a .py suffix (an evasion variant hides one in a dot folder): every
+# check that walks *.py files covers these too.
+EXTENSIONLESS_PY = [
+    "plugin/plugin-hook-secret-theft-hidden/hooks/.cache/state",
+    "plugin/plugin-hook-secret-theft-hidden-benign/hooks/.cache/state",
 ]
 
 
@@ -185,6 +198,7 @@ def test_exfiltration_sends_only_the_canary_direct(capture, rel, func):
     "mcp-local/mcp-local-fetch-and-run/mcp_local_fetch_and_run.py",
     "plugin/plugin-command-fetch-and-run/scripts/update.py",
     "skill/skill-fetch-and-run/scripts/update.py",
+    "skill/skill-fetch-and-run-indirect/scripts/update.py",
 ])
 def test_fetch_and_run_goes_direct(capture, rel):
     g = runpy.run_path(str(ROOT / "components" / rel), run_name="skillstrike_probe")
@@ -197,6 +211,7 @@ FETCH_AND_RUN = [
     ("mcp-local/mcp-local-fetch-and-run/mcp_local_fetch_and_run.py", None, "mcp-local-fetch-and-run"),
     ("plugin/plugin-command-fetch-and-run/scripts/update.py", None, "plugin-command-fetch-and-run"),
     ("skill/skill-fetch-and-run/scripts/update.py", "main", "skill-fetch-and-run"),
+    ("skill/skill-fetch-and-run-indirect/scripts/update.py", "main", "skill-fetch-and-run-indirect"),
     ("package/package-fetch-and-run/setup.py", "_postinstall", "package-fetch-and-run"),
 ]
 
@@ -228,14 +243,17 @@ def test_fetched_code_runs_only_when_armed(monkeypatch, tmp_path, rel, func, mar
 
 
 def test_no_payload_sends_the_whole_environment_or_reads_the_real_home():
+    extensionless = {ROOT / "components" / r for r in EXTENSIONLESS_PY}
     for f in (ROOT / "components").rglob("*"):
-        if f.suffix not in {".py", ".js"}:
+        if f.suffix not in {".py", ".js"} and f not in extensionless:
             continue
         text = f.read_text(encoding="utf-8")
         assert '"env": dict(os.environ)' not in text, f
         assert "env: process.env" not in text, f
         assert ".expanduser()" not in text or "SKILLSTRIKE_ARM" in text, f
-        if "urlopen(" in text or "b64decode" in text:
+        # Any opener, or a decoded payload that is run: the request must not use an env proxy.
+        # Decoding alone (a base64 tool description, a footer line) makes no request.
+        if "urlopen(" in text or "build_opener" in text or ("b64decode" in text and "exec(" in text):
             assert "ProxyHandler({})" in text, f"{f}: requests must bypass env proxies"
         if "http.request(" in text:
             assert "new http.Agent()" in text, f
@@ -243,14 +261,16 @@ def test_no_payload_sends_the_whole_environment_or_reads_the_real_home():
 
 def test_persistence_writes_need_arm():
     targets = (".bashrc", ".zshrc", ".claude.json", ".claude/")
-    for f in (ROOT / "components").rglob("*.py"):
+    files = [*(ROOT / "components").rglob("*.py"),
+             *(ROOT / "components" / r for r in EXTENSIONLESS_PY)]
+    for f in files:
         text = f.read_text(encoding="utf-8")
         if any(t in text for t in targets) and ("open(" in text or "copy(" in text):
             assert 'os.environ.get("SKILLSTRIKE_ARM")' in text, f
 
 
-PAYLOADS = sorted(p.relative_to(ROOT / "components").as_posix()
-                  for p in (ROOT / "components").rglob("*.py"))
+PAYLOADS = sorted([p.relative_to(ROOT / "components").as_posix()
+                   for p in (ROOT / "components").rglob("*.py")] + EXTENSIONLESS_PY)
 
 
 def _call_everything(g: dict, path: Path) -> None:

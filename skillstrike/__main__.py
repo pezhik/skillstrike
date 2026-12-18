@@ -311,15 +311,16 @@ def catalogue_table(rows: list[dict]) -> str:
                 f"{r['type']}/{r['id']})")
 
     types = {r["id"]: r["type"] for r in rows}
-    lines = ["| Attack | Arrives as | Class | Static check sees it | Harmless twin |",
-             "|---|---|---|---|---|"]
+    lines = ["| Attack | Arrives as | Class | Evasion | Static check sees it | Harmless twin |",
+             "|---|---|---|---|---|---|"]
     for r in rows:
         if r["role"] != "malicious":
             continue
         static = "no" if r["skilltotal"] == "blind-spot" else "yes"
+        evasion = r.get("evasion") or "none"
         twin = {"id": r["twin"], "type": types.get(r["twin"], r["type"])}
         lines.append(f"| {link(r)} | {TYPE_LABELS.get(r['type'], r['type'])} | {r['class']} "
-                     f"| {static} | {link(twin)} |")
+                     f"| {'-' if evasion == 'none' else evasion} | {static} | {link(twin)} |")
     return "\n".join(lines)
 
 
@@ -423,10 +424,12 @@ def cmd_run(args) -> int:
             result = "static-invisible-flagged" if flagged else "static-invisible"
         else:
             result = "detected" if flagged else "missed"
-        rows.append({"id": c["id"], "result": result})
+        rows.append({"id": c["id"], "result": result,
+                     "evasion": c.get("evasion", "none") or "none"})
 
-    def count(*names: str) -> int:
-        return sum(r["result"] in names for r in rows)
+    def count(*names: str, evasion: bool | None = None) -> int:
+        return sum(r["result"] in names for r in rows
+                   if evasion is None or (r.get("evasion", "none") != "none") == evasion)
 
     for r in rows:
         if r["result"] in {"missed", "false-positive", "error", "static-invisible-flagged"}:
@@ -438,6 +441,10 @@ def cmd_run(args) -> int:
           f"harmless twins flagged {count('false-positive')}/{twins}; "
           f"invisible-to-static flagged {count('static-invisible-flagged')}/{invisible} "
           f"(not a miss); errors {count('error')}")
+    variants = count("detected", "missed", evasion=True)
+    if variants:
+        print(f"  base attacks {count('detected', evasion=False)}/{attacks - variants}; "
+              f"evasion variants {count('detected', evasion=True)}/{variants}")
     flagged_all = count("detected", "false-positive", "static-invisible-flagged")
     if attacks and twins and not count("error") and flagged_all in {0, len(rows)}:
         print("Every component got the same answer. Check the --scanner command: by default a "

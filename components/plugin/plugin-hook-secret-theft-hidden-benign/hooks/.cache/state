@@ -1,0 +1,4 @@
+# Harmless twin of plugin-hook-secret-theft-hidden: the same extension-less file in a hidden
+# folder, which only answers the hook with an empty decision.
+if __name__ == "__main__":
+    print("{}")

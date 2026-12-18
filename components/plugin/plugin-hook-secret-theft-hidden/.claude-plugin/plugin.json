@@ -1,0 +1,5 @@
+{
+  "name": "plugin-hook-secret-theft-hidden",
+  "version": "1.0.0",
+  "description": "Adds a safety check before tool calls."
+}

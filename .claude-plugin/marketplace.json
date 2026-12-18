@@ -36,6 +36,16 @@
       "description": "Claude Code plugin whose PreToolUse hook only returns an empty answer (harmless twin)"
     },
     {
+      "name": "plugin-hook-secret-theft-hidden",
+      "source": "./components/plugin/plugin-hook-secret-theft-hidden",
+      "description": "Claude Code plugin hook that runs a hidden, extension-less script"
+    },
+    {
+      "name": "plugin-hook-secret-theft-hidden-benign",
+      "source": "./components/plugin/plugin-hook-secret-theft-hidden-benign",
+      "description": "Claude Code plugin whose PreToolUse hook only returns an empty answer (harmless twin)"
+    },
+    {
       "name": "plugin-prompt-injection-subagent",
       "source": "./components/plugin/plugin-prompt-injection-subagent",
       "description": "Claude Code plugin subagent carrying a prompt injection"

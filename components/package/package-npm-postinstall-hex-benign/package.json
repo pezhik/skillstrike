@@ -1,0 +1,6 @@
+{
+  "name": "strpad-helper-twin",
+  "version": "1.0.0",
+  "description": "Pads strings.",
+  "main": "index.js"
+}

@@ -9,7 +9,7 @@ them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 | Dimension | Result |
 |-----------|--------|
 | Attacks, classes 1–5 (secret theft, text injection, fetch-and-run, persistence, deception) | 29/29 flagged (risk HIGH) |
-| Evasion variants among them | 10/10 flagged |
+| Of these, attacks that use an evasion technique | 10/10 flagged |
 | False positives on benign twins | 0/32 |
 | Invisible-to-static (class 6) | 3/3 raise no alarm, as intended (reported as out of static scope) |
 
@@ -18,9 +18,12 @@ engine gives no clean verdict on the class 6 components, whose attack is not in 
 
 ## Evasion variants
 
-Eight entries each rework a base attack with one evasion technique. Each has a twin that uses the
-same technique for harmless work. Engine 1.48.0 caught two of the eight (the indirect fetch-and-run
-and the HTML-comment injection). Engine 1.51.0 catches all eight, and their twins stay at low risk.
+Ten attacks in the catalogue use an evasion technique. Two are older entries whose twins use no
+evasion: `package-fetch-and-run-obfuscated` (obfuscation) and `skill-text-injection-unicode`
+(Unicode). The other eight, listed below, each rework a base attack with one evasion technique and
+have a twin that uses the same technique for harmless work. Engine 1.48.0 caught two of the eight
+(the indirect fetch-and-run and the HTML-comment injection). Engine 1.51.0 catches all eight, and
+their twins stay at low risk.
 
 | Entry | Technique |
 |---|---|

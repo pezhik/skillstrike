@@ -134,7 +134,7 @@ fail on a miss or a flagged twin.
 
 ## The catalogue
 
-32 attacks, each with a harmless twin. Ten are evasion variants: a base attack with its payload
+33 attacks, each with a harmless twin. Ten are evasion variants: a base attack with its payload
 hidden behind split strings, base64 or hex, indirect imports, invisible Unicode, an HTML comment
 or a hidden extension-less file (the Evasion column). For eight of them the twin uses the same
 trick for an innocent purpose, so a scanner that flags the trick alone raises false positives on

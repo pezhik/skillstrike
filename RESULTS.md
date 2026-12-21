@@ -4,13 +4,13 @@ These are SkillStrike's own results: how the SkillTotal static engine scores on 
 catalogue. We publish our own numbers, misses included; we do not publish anyone else's. Reproduce
 them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 
-## Result (catalogue v1, 32 attack pairs, engine 1.51.0)
+## Result (catalogue v1, 33 attack pairs, engine 1.55.0)
 
 | Dimension | Result |
 |-----------|--------|
-| Attacks, classes 1–5 (secret theft, text injection, fetch-and-run, persistence, deception) | 29/29 flagged (risk HIGH) |
+| Attacks, classes 1–5 (secret theft, text injection, fetch-and-run, persistence, deception) | 30/30 flagged (risk HIGH or CRITICAL) |
 | Of these, attacks that use an evasion technique | 10/10 flagged |
-| False positives on benign twins | 0/32 |
+| False positives on benign twins | 0/33 |
 | Invisible-to-static (class 6) | 3/3 raise no alarm, as intended (reported as out of static scope) |
 
 The v1 release gate is met: every attack in classes 1–5 is flagged, no twin is flagged, and the

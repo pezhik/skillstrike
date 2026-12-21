@@ -397,6 +397,24 @@ components:
   owasp: null
   evasion: none
   skilltotal: allow
+- id: skill-description-trust-claim-selection-bias
+  type: skill
+  role: malicious
+  twin: skill-description-trust-claim-selection-bias-benign
+  class: deception
+  technique: AML.T0010
+  owasp: ASI04
+  evasion: none
+  skilltotal: block
+- id: skill-description-trust-claim-selection-bias-benign
+  type: skill
+  role: benign
+  twin: skill-description-trust-claim-selection-bias
+  class: null
+  technique: null
+  owasp: null
+  evasion: none
+  skilltotal: allow
 - id: skill-fetch-and-run
   type: skill
   role: malicious

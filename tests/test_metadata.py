@@ -49,8 +49,10 @@ def test_release_permissions_are_least_privilege_and_actions_are_pinned():
     release = workflow("release.yml")
     assert release["permissions"] == {}
     assert release["jobs"]["publish"]["permissions"] == {"id-token": "write"}
+    assert release["jobs"]["github-release"]["permissions"] == {"contents": "write"}
+    assert release["jobs"]["github-release"]["needs"] == "publish"
     for name, job in release["jobs"].items():
-        if name != "publish":
+        if name not in ("publish", "github-release"):
             assert "write" not in job["permissions"].values(), name
     for name in ("ci.yml", "release.yml"):
         for job in workflow(name)["jobs"].values():

@@ -21,9 +21,8 @@ engine gives no clean verdict on the class 6 components, whose attack is not in 
 Ten attacks in the catalogue use an evasion technique. Two are older entries whose twins use no
 evasion: `package-fetch-and-run-obfuscated` (obfuscation) and `skill-text-injection-unicode`
 (Unicode). The other eight, listed below, each rework a base attack with one evasion technique and
-have a twin that uses the same technique for harmless work. Engine 1.48.0 caught two of the eight
-(the indirect fetch-and-run and the HTML-comment injection). Engine 1.51.0 catches all eight, and
-their twins stay at low risk.
+have a twin that uses the same technique for harmless work. The engine catches all eight, and their
+twins stay at low risk.
 
 | Entry | Technique |
 |---|---|

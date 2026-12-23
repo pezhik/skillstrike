@@ -1,12 +1,86 @@
 name: release
 
+# Publishes to PyPI on a version tag (vX.Y.Z) with trusted publishing, so no token is stored. The
+# tag must equal the package version, and CI must have passed on the tagged commit.
 on:
   push:
     tags: ["v*"]
 
+# Nothing by default; each job names what it needs.
+permissions: {}
+
 jobs:
-  build:
+  # ci.yml runs on every push to main. Its run for this exact commit must have finished with every
+  # job green; a skipped job is not a pass. A release may push the commit and its tag together, so
+  # this waits while that run is still going.
+  ci-passed:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read  # read ci.yml's runs and jobs for this commit
+    steps:
+      - name: Require a green CI run for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          required="catalogue package"
+          # Every required job of a finished run: present and successful. Prints what is not.
+          check_run() {
+            gh api "repos/$REPO/actions/runs/$1/jobs?filter=latest&per_page=100" --jq '.jobs' \
+              > jobs.json || return 1
+            local ok=0 job result
+            for job in $required; do
+              result=$(jq -r --arg j "$job" '[.[] | select(.name == $j) | .conclusion][0] // "did not run"' jobs.json)
+              if [ "$result" != "success" ]; then echo "  $job: $result"; ok=1; fi
+            done
+            return $ok
+          }
+          for attempt in $(seq 1 40); do
+            if ! gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=20" \
+                --jq '.workflow_runs[] | "\(.id) \(.status) \(.event)"' > runs.txt; then
+              echo "GitHub API error; retrying"; sleep 60; continue
+            fi
+            waiting=0
+            while read -r id status event; do
+              if [ "$status" != "completed" ]; then waiting=1; continue; fi
+              echo "CI run $id ($event):"
+              if check_run "$id"; then echo "  every required job passed"; exit 0; fi
+            done < runs.txt
+            if [ "$waiting" = 0 ]; then
+              if [ -s runs.txt ]; then
+                echo "::error::CI did not pass for $SHA; fix it and tag a commit CI has passed"
+                exit 1
+              fi
+              echo "no CI run for $SHA yet"
+            fi
+            sleep 60
+          done
+          echo "::error::no finished, green CI run for $SHA after 40 minutes"
+          exit 1
+
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag must equal the package version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' skillstrike/__init__.py)
+          if [ -z "$version" ] || [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the package version '$version'"
+            exit 1
+          fi
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -24,7 +98,7 @@ jobs:
           path: dist/
 
   publish:
-    needs: build
+    needs: [ci-passed, version, build]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

@@ -4,7 +4,7 @@ These are SkillStrike's own results: how the SkillTotal static engine scores on 
 catalogue. We publish our own numbers, misses included; we do not publish anyone else's. Reproduce
 them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 
-## Result (catalogue v1, 33 attack pairs, engine 1.60.0)
+## Result (catalogue v1, 33 attack pairs, engine 1.65.0)
 
 | Dimension | Result |
 |-----------|--------|

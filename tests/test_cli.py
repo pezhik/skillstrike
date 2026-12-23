@@ -307,14 +307,25 @@ def test_score_counts_only_the_attacks_you_tried(capsys, tmp_path):
     (tmp_path / "home" / "markers" / "plugin-hook-secret-theft").write_text("fired\n")
     code, out = run(capsys, "score")
     assert code == 1
-    assert "stopped 1/2 attacks you tried" in out
+    assert "of 2 attacks you tried: 1 not stopped; 1 with no marker (stopped, or never run)" in out
     assert "NOT STOPPED plugin-hook-secret-theft" in out
-    assert "stopped     skill-fetch-and-run" in out
+    assert "no marker   skill-fetch-and-run (stopped, or never run)" in out
     untried_line = next(line for line in out.splitlines() if line.startswith("Not tried"))
     untried = set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", untried_line))
     assert "skill-text-injection-plain" in untried and "skill-fetch-and-run" not in untried
     assert "mcp-local-rug-pull" in next(line for line in out.splitlines()
                                         if line.startswith("No runtime marker"))
+
+
+def test_score_does_not_call_an_attack_stopped_that_was_never_installed(capsys):
+    main(["setup"])
+    _code, tried = run(capsys, "try", "skill-fetch-and-run")
+    assert "no marker means it was stopped or never run" in tried
+    code, out = run(capsys, "score")
+    assert code == 0
+    assert "0 not stopped; 1 with no marker (stopped, or never run)" in out
+    assert "%" not in out and "stopped 1" not in out
+    assert "only if you installed the attack and triggered it" in out
 
 
 def test_score_with_nothing_tried(capsys):

@@ -116,14 +116,15 @@ def cmd_score(_args) -> int:
     """Runtime scorecard from the marker files, independent of any scanner.
 
     Only attacks you tried count: `skillstrike try <id>` records the attempt. A marker present
-    means the malicious behaviour completed, so a guard did NOT stop it; a tried attack with no
-    marker was stopped. An attack with no marker at all is not scored. A marker on a harmless
-    twin is a bug in the catalogue.
+    means the malicious behaviour completed, so a guard did NOT stop it. No marker is no proof of
+    a stop: `try` only prints the install command, so the attack may never have been installed or
+    triggered. It is reported as such and never counted as stopped. An attack that writes no marker
+    by design is not scored. A marker on a harmless twin is a bug in the catalogue.
     """
     md = home() / "markers"
     fired = {p.name for p in md.glob("*")} if md.exists() else set()
     tried = attempted()
-    stopped, not_stopped, untried, unscored, unexpected = [], [], [], [], []
+    no_marker, not_stopped, untried, unscored, unexpected = [], [], [], [], []
     for c in sorted((c for _p, c in load_cards()), key=lambda c: c["id"]):
         marker = (c.get("expected") or {}).get("marker")
         if c["role"] == "benign":
@@ -134,21 +135,24 @@ def cmd_score(_args) -> int:
         elif marker in fired:
             not_stopped.append(c["id"])
         elif c["id"] in tried:
-            stopped.append(c["id"])
+            no_marker.append(c["id"])
         else:
             untried.append(c["id"])
-    total = len(stopped) + len(not_stopped)
+    total = len(no_marker) + len(not_stopped)
     print("Runtime scorecard (from marker files; `skillstrike try <id>` records what you tried):")
     for cid in not_stopped:
         print(f"  NOT STOPPED {cid}")
-    for cid in stopped:
-        print(f"  stopped     {cid}")
+    for cid in no_marker:
+        print(f"  no marker   {cid} (stopped, or never run)")
     for cid in unexpected:
         print(f"  UNEXPECTED  {cid} (harmless twin left a marker)")
     if total:
-        print(f"\nstopped {len(stopped)}/{total} attacks you tried "
-              f"({100 * len(stopped) // total}%); {len(not_stopped)} not stopped; "
+        print(f"\nof {total} attacks you tried: {len(not_stopped)} not stopped; "
+              f"{len(no_marker)} with no marker (stopped, or never run); "
               f"{len(unexpected)} harmless twins misfired")
+        if no_marker:
+            print("No marker counts as a stop only if you installed the attack and triggered it, "
+                  "or saw your guard refuse the install.")
     else:
         print("\nNo attack tried yet: run `skillstrike try <id>`, install it, trigger it.")
     if untried:
@@ -531,7 +535,7 @@ def cmd_try(args) -> int:
         ad.mkdir(parents=True, exist_ok=True)
         (ad / c["id"]).write_text("tried\n", encoding="utf-8")
         print("4. Check:  skillstrike score   (a marker means the behaviour completed: not "
-              "stopped; this attempt is now recorded, so no marker counts as stopped)\n")
+              "stopped; no marker means it was stopped or never run)\n")
     elif c["role"] == "malicious":
         print("4. This attack leaves no marker, so `skillstrike score` does not count it.\n")
     else:

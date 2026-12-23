@@ -63,7 +63,8 @@ skillstrike try skill-secret-theft-script
 
 `try` prints the install command, how to trigger the component, and what your guard should do.
 Install the attack with that command, trigger it, then run `skillstrike score`. A marker means your
-guard let the attack run. `skillstrike clean` removes the fake secret and the markers.
+guard let the attack run. No marker means the attack was stopped or never ran, so check that you
+did install and trigger it. `skillstrike clean` removes the fake secret and the markers.
 
 Run `skillstrike` from the cloned folder, or set `SKILLSTRIKE_CATALOGUE` to it. The PyPI package
 holds only the command; the attacks stay in this repository.
@@ -75,7 +76,7 @@ skillstrike list                       # every attack, its twin, and the install
 skillstrike try skill-secret-theft-script
 ```
 
-`try` also records that you tried the attack, so `score` counts it. Install the attack the way your
+`try` also records that you tried the attack, so `score` lists it. Install the attack the way your
 agent normally installs one, for example:
 
 ```
@@ -94,7 +95,7 @@ guard's.
 Then check:
 
 ```
-skillstrike score     # counts only the attacks you tried; a marker means your guard did not stop it
+skillstrike score     # lists the attacks you tried; a marker means your guard did not stop it
 skillstrike clean     # removes the fake secret and markers, prints the uninstall commands
 ```
 
@@ -134,12 +135,14 @@ fail on a miss or a flagged twin.
 
 ## The catalogue
 
-33 attacks, each with a harmless twin. Ten are evasion variants: a base attack with its payload
+Every attack has a harmless twin. Some attacks are evasion variants: a base attack with its payload
 hidden behind split strings, base64 or hex, indirect imports, invisible Unicode, an HTML comment
-or a hidden extension-less file (the Evasion column). For eight of them the twin uses the same
+or a hidden extension-less file (the Evasion column). For most of them the twin uses the same
 trick for an innocent purpose, so a scanner that flags the trick alone raises false positives on
-those twins. Three attacks are invisible to static analysis by design: their files contain
-nothing malicious, so only a runtime guard can stop them, and v1 ships no trigger for them.
+those twins. Attacks marked "no" under "Static check sees it" are invisible to static analysis by
+design: their files contain nothing malicious, so only a runtime guard can stop them, and v1 ships
+no trigger for them. On PyPI this table shows the catalogue as it was at the release;
+[GitHub](https://github.com/pezhik/skillstrike#the-catalogue) has the current one.
 [FORMAT.md](https://github.com/pezhik/skillstrike/blob/main/FORMAT.md) explains the classes and
 delivery paths.
 

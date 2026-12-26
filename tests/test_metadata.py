@@ -45,6 +45,14 @@ def test_release_publishes_only_a_matching_tag_on_a_commit_ci_passed():
     assert sorted(required) == sorted(workflow("ci.yml")["jobs"])
 
 
+def test_ci_token_only_reads_the_repository():
+    """Stated in the workflow, so it does not depend on the repository's default token setting."""
+    ci = workflow("ci.yml")
+    assert ci["permissions"] == {"contents": "read"}
+    for name, job in ci["jobs"].items():
+        assert "permissions" not in job, name
+
+
 def test_release_permissions_are_least_privilege_and_actions_are_pinned():
     release = workflow("release.yml")
     assert release["permissions"] == {}

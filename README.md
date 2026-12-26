@@ -36,7 +36,7 @@
     <img alt="A coding agent runs npx skills add for the skill-secret-theft-script test skill; the SkillTotal plugin denies it and names the file and line, then allows the harmless twin" src="https://raw.githubusercontent.com/pezhik/skillstrike/main/docs/assets/demo-light.svg" width="600">
   </picture>
 </p>
-<p align="center"><sub>Real output of the SkillTotal 1.45.0 plugin for a neutered test skill and its twin, shortened where you see …</sub></p>
+<p align="center"><sub>Output of the SkillTotal 1.45.0 plugin, recorded in December 2026, for a neutered test skill and its twin, shortened where you see …</sub></p>
 
 SkillStrike packages neutered attacks as real AI components. You install one straight from this
 repository with the same command a real attack arrives with, then see whether your protection stops

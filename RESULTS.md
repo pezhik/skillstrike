@@ -4,7 +4,7 @@ These are SkillStrike's own results: how the SkillTotal static engine scores on 
 catalogue. We publish our own numbers, misses included; we do not publish anyone else's. Reproduce
 them with `pip install skilltotal` and `python tools/skilltotal_gate.py`.
 
-## Result (catalogue v1, 33 attack pairs, engine 1.65.0)
+## Result (catalogue v1, 33 attack pairs, engine 1.75.0)
 
 | Dimension | Result |
 |-----------|--------|
@@ -35,10 +35,11 @@ twins stay at low risk.
 | `package-npm-postinstall-hex` | `require` and `process.env` names decoded from hex |
 | `plugin-hook-secret-theft-hidden` | payload in a hidden file with no extension, run by the plugin's hook |
 
-## At install time: the SkillTotal plugin (engine 1.45.0)
+## At install time: the SkillTotal plugin (recorded in December 2026 with engine 1.45.0)
 
 Each install command SkillStrike prints was passed to the SkillTotal Claude Code plugin's
-PreToolUse hook (`skilltotal hook claude-code`) before it ran:
+PreToolUse hook (`skilltotal hook claude-code`) before it ran. This table is a recording made with
+an older engine than the static result above:
 
 | Install path | Attack | Harmless twin |
 |---|---|---|

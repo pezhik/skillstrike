@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Every job only reads the repository; uploading and downloading artifacts needs no token scope.
+permissions:
+  contents: read
+
 jobs:
   catalogue:
     runs-on: ubuntu-latest
